@@ -1,0 +1,1160 @@
+<!DOCTYPE html>
+<html lang="en" data-type="software">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Panel Manpower Planner | Osama Sunaallah</title>
+<meta name="description" content="A production planning tool that turns an order of electrical panels into working days with a margin, simulated the way the line really runs.">
+<meta name="page-type" content="software">
+<meta name="site-kind" content="software">
+<meta name="theme-color" content="#efe9df">
+<meta property="og:title" content="Panel Manpower Planner">
+<meta property="og:description" content="Working days for every panel order, planned the way the line really runs.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://osamasunaallah.github.io/Panel-Planner/">
+<meta property="og:image" content="https://osamasunaallah.github.io/Panel-Planner/assets/og.png?v=1">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+  :root { --bg: #efe9df; --ink: #1c1c1b; --text: #34312d; --line: #d9cfbe; --green: #489774; --green-d: #3a7d60; --char: #403f3e; }
+  * { box-sizing: border-box; }
+  html { background: var(--bg); }
+  body { margin: 0; color: var(--text); font: 18px/1.6 "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif; }
+  h1, h2 { color: var(--ink); font-weight: 600; margin: 0; letter-spacing: -0.025em; text-wrap: balance; }
+  p { margin: 0; text-wrap: pretty; }
+
+  #gl { position: fixed; inset: 0; width: 100%; height: 100%; display: block; z-index: 0; opacity: 0; transition: opacity .6s ease-out; }
+  #gl.on { opacity: 1; }
+  .scrim { position: fixed; inset: 0; z-index: 1; pointer-events: none;
+    background: linear-gradient(90deg, rgba(239,233,223,.96) 0%, rgba(239,233,223,.84) 26%, rgba(239,233,223,0) 50%); }
+
+  .skip { position: absolute; left: 16px; top: -60px; z-index: 30; background: var(--ink); color: #fff; padding: 10px 16px; text-decoration: none; }
+  .skip:focus { top: 16px; }
+
+
+  .wrap { max-width: 1280px; margin: 0 auto; padding: 0 48px; }
+  main { position: relative; z-index: 2; }
+  .ch { min-height: 100vh; min-height: 100svh; display: flex; align-items: center; }
+  .ch .wrap { width: 100%; }
+  .txt { max-width: 30rem; }
+  h1 { font-size: clamp(46px, 6.4vw, 84px); line-height: 1.0; }
+  h2 { font-size: clamp(34px, 4.2vw, 54px); line-height: 1.06; }
+  .txt p { margin-top: 22px; font-size: 19px; line-height: 1.6; max-width: 27em; }
+  .hero p { font-size: 21px; }
+  .act { margin-top: 36px; display: flex; gap: 12px; flex-wrap: wrap; }
+
+  .btn { display: inline-flex; align-items: center; gap: 10px; min-height: 50px; padding: 0 24px; background: var(--ink); color: #fff; border: 1px solid var(--ink);
+    text-decoration: none; font-weight: 600; font-size: 16px; border-radius: 2px; transition: background-color .15s ease-out, border-color .15s ease-out, transform .12s ease-out; }
+  .btn:hover { background: var(--green-d); border-color: var(--green-d); transform: translateY(-1px); }
+  .btn:active { transform: scale(0.96); }
+  .btn svg { width: 16px; height: 16px; transition: transform .15s ease-out; }
+  .btn:hover svg { transform: translate(2px, -2px); }
+  :focus-visible { outline: 2px solid var(--green); outline-offset: 3px; }
+
+  .pause { position: fixed; right: 24px; bottom: 24px; z-index: 20; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line);
+    background: rgba(250,247,241,.9); color: var(--ink); display: grid; place-items: center; cursor: pointer; transition: background-color .15s ease-out, transform .12s ease-out; }
+  .pause:hover { background: #fff; }
+  .pause:active { transform: scale(0.96); }
+  .pause svg { width: 16px; height: 16px; }
+
+  [data-enter] > * { animation: rise .5s cubic-bezier(.2,.7,.2,1) both; }
+  [data-enter] > *:nth-child(2) { animation-delay: .08s; }
+  [data-enter] > *:nth-child(3) { animation-delay: .16s; }
+  @keyframes rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+
+  .no-gl .scrim, .no-gl .pause { display: none; }
+
+  /* sections: one stop per screen */
+  @media (pointer: coarse) { html { scroll-snap-type: y mandatory; } .ch { scroll-snap-align: start; scroll-snap-stop: always; } }
+
+  /* sample cards: the planner's own look */
+  .pc { margin-top: 30px; background: #fff; border: 1px solid #d8cbb2; color: #1f1f1f; font: 14px/1.45 Calibri, "Segoe UI", Arial, sans-serif;
+    box-shadow: 0 18px 40px -24px rgba(60,45,20,.35); max-width: 30rem; overflow: hidden; }
+  .pc table { border-collapse: collapse; margin: -1px; width: calc(100% + 2px); }
+  .pc th, .pc td { border: 1px solid #d8cbb2; padding: 6px 10px; text-align: left; }
+  .pc th { background: #e8dcc6; font-weight: 700; }
+  .pc tbody tr:nth-child(even) td { background: #faf4ea; }
+  .pc td.in, .pc tbody tr:nth-child(even) td.in { width: 112px; background: #fff8de; font-weight: 700; font-size: 15px; text-align: center; }
+  .pc td.in.z { color: #a49b8c; font-weight: 400; }
+  .pc th.r, .pc td.r { text-align: right; }
+  .pc .set { display: flex; gap: 8px; flex-wrap: wrap; padding: 10px; border-top: 1px solid #d8cbb2; }
+  .pc .set span { display: flex; border: 1px solid #d8cbb2; font-size: 13px; }
+  .pc .set i { font-style: normal; background: #e8dcc6; padding: 4px 8px; }
+  .pc .set b { background: #fff8de; padding: 4px 10px; }
+  .pc .bar { display: flex; align-items: center; gap: 8px; padding: 8px 10px; background: #faf4ea; border-bottom: 1px solid #d8cbb2; flex-wrap: wrap; }
+  .pc .bar u { text-decoration: none; font-weight: 700; padding: 2px 10px; border: 1px solid #c9b996; background: #fff; }
+  .pc .bar em { font-style: normal; font-weight: 700; margin-left: 4px; }
+  .pc .bar s { flex: 1; min-width: 60px; height: 8px; border: 1px solid #d8cbb2; background: #fff; text-decoration: none; position: relative; }
+  .pc .bar s::after { content: ""; position: absolute; inset: 0 62% 0 0; background: #c9b996; }
+  .pc ol { list-style: none; margin: 0; padding: 10px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .pc ol li { border: 1px solid #d8cbb2; padding: 5px 8px; font-size: 13px; }
+  .pc ol li b { display: flex; gap: 4px; margin-top: 4px; min-height: 10px; }
+  .pc ol li b i { width: 10px; height: 10px; background: #489774; }
+  .pc .hd { display: flex; justify-content: space-between; gap: 8px; background: #e8dcc6; padding: 6px 10px; }
+  .pc .hd span { color: #5f5a52; }
+  .pc .chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px; }
+  .pc .chip { border: 1px solid #9fc7b1; background: #eef7f1; padding: 3px 8px; font-size: 13px; }
+  .pc .chip.off { border-color: #d8cbb2; background: #f3f1ec; color: #8a8378; text-decoration: line-through; }
+  .pc .add { display: flex; border-top: 1px solid #d8cbb2; font-size: 13px; }
+  .pc .add span { flex: 1; background: #fff8de; padding: 6px 10px; color: #8a8378; }
+  .pc .add b { padding: 6px 12px; border-left: 1px solid #d8cbb2; }
+  .pc dl { margin: 0; }
+  .pc dl div { display: flex; justify-content: space-between; gap: 10px; padding: 8px 14px; border-top: 1px solid #d8cbb2; }
+  .pc dl div:first-child { border-top: 0; }
+  .pc .bar + ol + dl div:first-child { border-top: 1px solid #d8cbb2; }
+  .pc dt { color: #5f5a52; }
+  .pc dd { margin: 0; font-weight: 700; text-align: right; }
+  .pc .big { background: #4a4a4a; color: #fff; padding: 16px; text-align: center; }
+  .pc .big b { display: block; font-size: 44px; line-height: 1.1; }
+  .pc .big b small { font-size: 24px; margin-left: 6px; }
+
+  @media (max-width: 820px) {
+    .wrap { padding: 0 22px; }
+    .scrim { background: linear-gradient(0deg, rgba(239,233,223,.98) 0%, rgba(239,233,223,.9) 36%, rgba(239,233,223,0) 60%); }
+    .ch { align-items: flex-end; padding-bottom: 9vh; }
+    .txt p, .hero p { font-size: 17px; margin-top: 16px; }
+    .act { margin-top: 26px; }
+    .act .btn { width: 100%; justify-content: center; }
+    .pause { right: 14px; top: 14px; bottom: auto; }
+    .pc { margin-top: 20px; font-size: 13px; }
+    .txt { position: relative; z-index: 0; }
+    .txt::before { content: ""; position: absolute; z-index: -1; inset: -56px -22px -9vh; background: linear-gradient(rgba(239,233,223,0), rgba(239,233,223,.95) 56px); }
+    .pc th, .pc td { padding: 5px 8px; }
+    .pc ol { grid-template-columns: repeat(2, 1fr); }
+    .pc .big b { font-size: 36px; }
+  }
+  @media (prefers-reduced-motion: reduce) { [data-enter] > * { animation: none; } #gl { transition: none; } }
+</style>
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+               "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }
+</script>
+</head>
+<body>
+<a class="skip" href="#story">Skip to the story</a>
+<canvas id="gl" aria-hidden="true"></canvas>
+<div class="scrim" aria-hidden="true"></div>
+
+
+<button class="pause" id="pause" type="button" aria-label="Pause the factory animation">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g id="i-pause"><rect x="14" y="4" width="4" height="16" rx="1"/><rect x="6" y="4" width="4" height="16" rx="1"/></g><path id="i-play" d="M6 3 20 12 6 21Z" style="display:none"/></svg>
+</button>
+
+<main id="story">
+  <section class="ch hero">
+    <div class="wrap"><div class="txt" data-enter>
+      <h1>Panel Manpower Planner</h1>
+      <p>Working days for every order of electrical panels, planned the way the production line really runs.</p>
+      <div class="act">
+        <a class="btn" href="https://osamasunaallah.github.io/panel-manpower-planner/" target="_blank" rel="noopener">Open the planner
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg></a>
+      </div>
+    </div></div>
+  </section>
+
+  <section class="ch">
+    <div class="wrap"><div class="txt">
+      <h2>It starts with the order</h2>
+      <p>Enter how many panels you need of each box size. Every size carries its own hours at each station, from the bare mounting plate to the packed cabinet.</p>
+      <div class="pc" role="img" aria-label="The planner's order table: 40 CTPU-6, 12 SF6, 6 VTJB Feeder and 2 VTJB Bus panels">
+        <table><thead><tr><th>Box size</th><th style="text-align:center">Number of panels</th></tr></thead><tbody>
+          <tr><td>CTPU-3 600x600</td><td class="in z">0</td></tr>
+          <tr><td>CTPU-6 600x600</td><td class="in">40</td></tr>
+          <tr><td>SF6 300x380x210</td><td class="in">12</td></tr>
+          <tr><td>VTJB Feeder 1000x1000</td><td class="in">6</td></tr>
+          <tr><td>VTJB Bus 1000x1000</td><td class="in">2</td></tr>
+        </tbody></table>
+        <div class="set"><span><i>Working hours per day</i><b>8</b></span><span><i>Worker allowance %</i><b>15</b></span><span><i>Working days per week</i><b>5</b></span></div>
+      </div>
+    </div></div>
+  </section>
+
+  <section class="ch">
+    <div class="wrap"><div class="txt">
+      <h2>Stations work side by side</h2>
+      <p>While this panel is wired, the next one is already on the mounting bench. The planner simulates that pipelined flow instead of adding jobs one after another.</p>
+      <div class="pc" role="img" aria-label="The planner's line view on day 2, with panels at several stations at once">
+        <div class="bar"><u>Pause</u><u>Restart</u><em>Day 2, 10:40</em><s></s></div>
+        <ol>
+          <li>1. Mounting plate<b><i></i></b></li><li>2. Terminals<b><i></i></b></li><li>3. Wiring<b><i></i><i></i><i></i></b></li>
+          <li>4. Ferrules, labels<b><i></i></b></li><li>5. Busbar<b></b></li><li>6. Assembly in box<b><i></i></b></li>
+        </ol>
+        <dl><div><dt>First panel ready after</dt><dd>1.2 days</dd></div></dl>
+      </div>
+    </div></div>
+  </section>
+
+  <section class="ch">
+    <div class="wrap"><div class="txt">
+      <h2>The crew you have this week</h2>
+      <p>Mark who is on vacation and add or remove people at any station. The working days follow the people who are really on the floor.</p>
+      <div class="pc" role="img" aria-label="A station card in the planner: four of six workers present, two on vacation">
+        <div class="hd"><b>3. Wiring</b><span>4 of 6</span></div>
+        <div class="chips"><span class="chip">Worker A</span><span class="chip off">Worker B</span><span class="chip">Worker C</span><span class="chip">Worker D</span><span class="chip off">Worker E</span><span class="chip">Worker F</span></div>
+        <div class="add"><span>Add worker name</span><b>Add</b></div>
+      </div>
+    </div></div>
+  </section>
+
+  <section class="ch">
+    <div class="wrap"><div class="txt">
+      <h2>A better build order</h2>
+      <p>Ordering rules from operations research, LPT, SPT and Johnson&rsquo;s rule, propose the sequence. A local search then keeps moving panels until no move shortens the plan.</p>
+      <div class="pc" role="img" aria-label="Planner results: 861 plans tested, exact plan time 5.8 working days">
+        <dl>
+          <div><dt>Plans tested</dt><dd>861</dd></div>
+          <div><dt>Exact plan time</dt><dd>5.8 working days</dd></div>
+          <div><dt>Total panels</dt><dd>60</dd></div>
+          <div><dt>Total work hours</dt><dd>616 h</dd></div>
+        </dl>
+      </div>
+    </div></div>
+  </section>
+
+  <section class="ch">
+    <div class="wrap"><div class="txt">
+      <h2>The bottleneck, in plain sight</h2>
+      <p>The station that holds up the flow is flagged, so extra hands go where they shorten the plan. Weekly capacity shows for CTPU, VTJB and SF6 panels.</p>
+      <div class="pc" role="img" aria-label="Estimated boxes per week: CTPU 69, limited by testing; VTJB 15, limited by wiring; SF6 920">
+        <table><thead><tr><th>Type</th><th class="r">Boxes per week</th><th>Limited by</th></tr></thead><tbody>
+          <tr><td><b>CTPU</b></td><td class="r"><b>69</b></td><td>11. Factory acceptance test</td></tr>
+          <tr><td><b>VTJB / DRB</b></td><td class="r"><b>15</b></td><td>3. Wiring</td></tr>
+          <tr><td><b>SF6</b></td><td class="r"><b>920</b></td><td>1 hour each, done alongside the line</td></tr>
+        </tbody></table>
+      </div>
+    </div></div>
+  </section>
+
+  <section class="ch">
+    <div class="wrap"><div class="txt">
+      <h2>Working days with a margin</h2>
+      <p>Up to 200 Monte Carlo runs vary every task time. The answer comes back as working days plus or minus a margin the team can commit to.</p>
+      <div class="pc" role="img" aria-label="Planner result: 6 plus or minus 2 working days, likely range 4 to 8 working days">
+        <div class="big"><b>6<small>&plusmn; 2</small></b>working days to finish the project</div>
+        <dl>
+          <div><dt>Likely range</dt><dd>4 to 8 working days</dd></div>
+          <div><dt>Weeks to finish</dt><dd>1.2 weeks</dd></div>
+        </dl>
+      </div>
+    </div></div>
+  </section>
+
+  <section class="ch">
+    <div class="wrap"><div class="txt">
+      <h2>From spreadsheet guess to simulated plan</h2>
+      <p>It replaces the manual Excel estimate with one browser file that needs no installation. Enter an order and see the working days.</p>
+      <div class="act">
+        <a class="btn" href="https://osamasunaallah.github.io/panel-manpower-planner/" target="_blank" rel="noopener">Open the planner
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg></a>
+      </div>
+    </div></div>
+  </section>
+</main>
+
+<script type="module">
+import * as THREE from "three";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import { FBXLoader } from "three/addons/loaders/FBXLoader.js";
+
+const clamp = v => Math.max(0, Math.min(1, v));
+const seg = (u, a, b) => clamp((u - a) / (b - a));
+const ease = p => p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+const lerp = (a, b, t) => a + (b - a) * t;
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+const canvas = document.getElementById("gl");
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+} catch (e) { document.documentElement.classList.add("no-gl"); throw e; }
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.94;
+
+const BG = 0xefe9df;
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(BG);
+scene.fog = new THREE.Fog(BG, 24, 70);
+const pm = new THREE.PMREMGenerator(renderer);
+scene.environment = pm.fromScene(new RoomEnvironment(renderer), 0.04).texture;
+const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 140);
+
+// ---------------------------------------------------------------- materials and helpers
+const std = (c, r = 0.7, m = 0, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m, ...o });
+function canvasTex(w, h, draw, rep) {
+  const c = document.createElement("canvas"); c.width = w; c.height = h; draw(c.getContext("2d"), w, h);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  if (rep) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep[0], rep[1]); }
+  return t;
+}
+const M = {
+  steel: std(0x2d5fb0, 0.42, 0.35), top: std(0x2f3337, 0.78), plate: std(0xc9cdcb, 0.34, 0.75), duct: std(0xaab0b4, 0.72),
+  rail: std(0xc3c7ca, 0.28, 0.85), copper: std(0xc8783a, 0.3, 0.9), cab: std(0xcdd1cd, 0.45, 0.15), cabIn: std(0xbabeba, 0.6, 0.1),
+  door: std(0xd3d6d2, 0.42, 0.15), wood: std(0xc39662, 0.85), wood2: std(0xa98250, 0.9), card: std(0xc9a26a, 0.88), tape: std(0xe4dbc2, 0.55),
+  bin: std(0x2f6cc9, 0.5), label: std(0xf2f2ec, 0.8), red: std(0xc23a2e, 0.45, 0.2), red2: std(0xa9322a, 0.45, 0.2), dark: std(0x24272a, 0.55),
+  white: std(0xededea, 0.55), mat: std(0x3e8a5c, 0.85), yellow: std(0xe0b43a, 0.5), rack: std(0x9aa3ad, 0.42, 0.55), shelf: std(0xbfc6cc, 0.5, 0.3),
+  grey: std(0x8e9498, 0.5, 0.3), blue: std(0x3d6fb3, 0.5), term: std(0xa5aaad, 0.55), pe: std(0x3a8f4a, 0.5), boot: std(0x1b1c1e, 0.35, 0.1),
+  insul: std(0xb8322a, 0.5), lamp: std(0x8a8f8c, 0.4),
+  film: new THREE.MeshPhysicalMaterial({ color: 0xcfe2ee, roughness: 0.08, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.1, transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide }),
+  led: new THREE.MeshBasicMaterial({ color: 0xfffaf0 }),
+  glow: new THREE.MeshBasicMaterial({ color: 0xe2a33a, transparent: true, opacity: 0, depthWrite: false })
+};
+const WIRE = [std(0x2a2a2a, 0.5), std(0x5b6064, 0.5), std(0x2f63b5, 0.5), std(0xc23a2e, 0.5)];
+function box(w, h, d, mat, r = 0) {
+  const g = r ? new RoundedBoxGeometry(w, h, d, 2, r) : new THREE.BoxGeometry(w, h, d);
+  const m = new THREE.Mesh(g, mat); m.castShadow = true; m.receiveShadow = true; return m;
+}
+function cyl(rt, rb, h, mat, s = 24) { const m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, s), mat); m.castShadow = true; m.receiveShadow = true; return m; }
+function put(p, o, x, y, z, ry = 0) { o.position.set(x, y, z); o.rotation.y = ry; p.add(o); return o; }
+
+// ---------------------------------------------------------------- the room
+const SX = [0, 4.6, 9.2, 13.8, 18.4, 23];
+const WALLZ = -2.6;
+{
+  const floorTex = canvasTex(512, 512, (g, w, h) => {
+    g.fillStyle = "#c9c5bd"; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 2600; i++) { g.fillStyle = `rgba(${Math.random() < 0.5 ? "255,255,255" : "70,60,50"},${Math.random() * 0.05})`; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
+    g.strokeStyle = "rgba(80,70,60,0.10)"; g.lineWidth = 2; g.strokeRect(0, 0, w, h);
+  }, [30, 12]);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(90, 36), std(0xffffff, 0.5, 0, { map: floorTex }));
+  floor.rotation.x = -Math.PI / 2; floor.position.set(11, 0, 10); floor.receiveShadow = true; scene.add(floor);
+  for (const z of [0.95, 3.2]) put(scene, box(60, 0.004, 0.09, M.yellow), 11, 0.002, z);
+  const wall = new THREE.Mesh(new THREE.PlaneGeometry(90, 5.2), std(0xe7e2d8, 0.95));
+  wall.position.set(11, 2.6, WALLZ); wall.receiveShadow = true; scene.add(wall);
+  put(scene, box(90, 0.14, 0.04, std(0xc6c2ba, 0.8)), 11, 0.07, WALLZ + 0.02);
+  for (let x = -6; x < 30; x += 4.6) {
+    put(scene, box(1.7, 0.04, 0.22, std(0xdedede, 0.5)), x + 2.3, 3.45, -0.6);
+    put(scene, box(1.6, 0.012, 0.16, M.led), x + 2.3, 3.425, -0.6);
+  }
+  const names = ["Mounting", "Wiring", "Busbar", "Box assembly", "Quality control", "Packing"];
+  names.forEach((n, i) => {
+    const t = canvasTex(640, 150, (g, w, h) => {
+      g.fillStyle = "#ffffff"; g.fillRect(0, 0, w, h); g.fillStyle = "#489774"; g.fillRect(0, 0, 14, h);
+      g.fillStyle = "#24272a"; g.font = "600 62px Segoe UI, Arial, sans-serif"; g.textBaseline = "middle"; g.fillText(n, 48, h / 2 + 3);
+    });
+    const s = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 0.4), new THREE.MeshStandardMaterial({ map: t, roughness: 0.6 }));
+    s.position.set(SX[i], 2.45, WALLZ + 0.012); scene.add(s);
+  });
+}
+
+// ---------------------------------------------------------------- props
+function carton(p, x, y, z, w, h, d) {
+  put(p, box(w, h, d, M.card), x, y + h / 2, z);
+  put(p, box(0.06, 0.004, d + 0.002, M.tape), x, y + h + 0.002, z);
+  put(p, box(0.06, h * 0.45, 0.004, M.tape), x, y + h * 0.78, z + d / 2 + 0.002);
+}
+function bench(x0, z0, L, D, topMat, seed = 3) {
+  const g = new THREE.Group(); scene.add(g);
+  for (const [a, b] of [[0, 0], [L - 0.06, 0], [0, D - 0.06], [L - 0.06, D - 0.06]]) put(g, box(0.06, 0.86, 0.06, M.steel), x0 + a + 0.03, 0.43, z0 + b + 0.03);
+  put(g, box(L - 0.04, 0.025, D - 0.1, M.steel), x0 + L / 2, 0.17, z0 + D / 2);
+  put(g, box(L - 0.06, 0.08, 0.03, M.steel), x0 + L / 2, 0.82, z0 + D - 0.02);
+  put(g, box(L, 0.04, D, topMat, 0.008), x0 + L / 2, 0.88, z0 + D / 2);
+  let r = seed, px = x0 + 0.14; const rnd = () => (r = r * 16807 % 2147483647) / 2147483647;
+  while (px < x0 + L - 0.55) { const w = 0.36 + rnd() * 0.28, h = 0.22 + rnd() * 0.14; carton(g, px + w / 2, 0.183, z0 + D / 2, w, h, D - 0.34); px += w + 0.1 + rnd() * 0.2; }
+  return g;
+}
+function rack(x0, z0, w, h, lv, load) {
+  const g = new THREE.Group(); scene.add(g); const d = 0.46;
+  for (const [a, b] of [[0, 0], [w - 0.05, 0], [0, d - 0.05], [w - 0.05, d - 0.05]]) put(g, box(0.05, h, 0.05, M.rack), x0 + a + 0.025, h / 2, z0 + b + 0.025);
+  for (let l = 0; l < lv; l++) {
+    const y = 0.12 + l * (h - 0.25) / (lv - 1);
+    put(g, box(w, 0.03, d, M.shelf), x0 + w / 2, y, z0 + d / 2);
+    if (load) { load(g, x0, y + 0.015, z0, w, d, l); continue; }
+    const n = Math.floor((w - 0.06) / 0.37);
+    for (let i = 0; i < n; i++) {
+      const bx = x0 + 0.05 + i * 0.37 + 0.165;
+      put(g, box(0.33, 0.17, 0.36, M.bin, 0.01), bx, y + 0.1, z0 + 0.24);
+      put(g, box(0.13, 0.06, 0.004, M.label), bx, y + 0.11, z0 + 0.422);
+    }
+  }
+  return g;
+}
+function toolbox(x, y, z) {
+  put(scene, box(0.5, 0.17, 0.25, M.red, 0.01), x, y + 0.085, z);
+  put(scene, box(0.52, 0.05, 0.27, M.red2, 0.01), x, y + 0.195, z);
+  const h = put(scene, new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.012, 8, 20, Math.PI), M.dark), x, y + 0.22, z); h.castShadow = true;
+}
+function spool(x, y, z, mat) { put(scene, cyl(0.13, 0.13, 0.03, M.dark), x, y + 0.015, z); put(scene, cyl(0.1, 0.1, 0.1, mat), x, y + 0.08, z); put(scene, cyl(0.13, 0.13, 0.03, M.dark), x, y + 0.145, z); }
+function makePallet() {
+  const g = new THREE.Group(), W = 1.2, D = 0.9;
+  for (const f of [0, 0.5, 1]) put(g, box(0.1, 0.022, D, M.wood2), -W / 2 + 0.05 + f * (W - 0.1), 0.011, 0);
+  for (const fz of [0, 0.5, 1]) for (const fx of [0, 0.5, 1]) put(g, box(0.1, 0.08, 0.1, M.wood2), -W / 2 + 0.05 + fx * (W - 0.1), 0.062, -D / 2 + 0.05 + fz * (D - 0.1));
+  for (const fz of [0, 0.5, 1]) put(g, box(W, 0.02, 0.1, M.wood), 0, 0.112, -D / 2 + 0.05 + fz * (D - 0.1));
+  for (let i = 0; i < 7; i++) put(g, box(0.1, 0.022, D, M.wood), -W / 2 + 0.05 + i * (W - 0.1) / 6, 0.133, 0);
+  return g;
+}
+const PALH = 0.144;
+function closedCabinet(x, z) {
+  put(scene, box(0.95, 1.2, 0.42, M.cab, 0.01), x, 0.6, z);
+  put(scene, box(0.9, 1.15, 0.02, M.door, 0.005), x, 0.6, z + 0.22);
+  put(scene, box(0.03, 0.15, 0.03, M.dark), x + 0.36, 0.62, z + 0.24);
+}
+
+// ---------------------------------------------------------------- the panel (mounting plate)
+const PW = 0.72, PH = 0.92;
+function makePanel() {
+  const g = new THREE.Group(); scene.add(g);
+  const parts = { d: [], t: [], w: [], b: [] };
+  const add = (list, o, a, b, c, wa, wb) => { o.position.set(a + wa / 2 - PW / 2, b + wb / 2 - PH / 2, c); o.userData.z = c; g.add(o); if (list) list.push(o); return o; };
+  add(null, box(PW, PH, 0.018, M.plate), 0, 0, -0.009, PW, PH);
+  [[0.03, 0.04, PW - 0.06, 0.055], [0.03, 0.43, PW - 0.06, 0.055], [0.03, 0.83, PW - 0.06, 0.055], [0.03, 0.095, 0.05, 0.335], [PW - 0.08, 0.095, 0.05, 0.335], [0.03, 0.485, 0.05, 0.345], [PW - 0.08, 0.485, 0.05, 0.345]]
+    .forEach(q => add(parts.d, box(q[2], q[3], 0.05, M.duct), q[0], q[1], 0.025, q[2], q[3]));
+  for (const b of [0.24, 0.62]) add(parts.d, box(PW - 0.2, 0.032, 0.012, M.rail), 0.1, b, 0.006, PW - 0.2, 0.032);
+  for (let i = 0; i < 13; i++) add(parts.t, box(0.02, 0.1, 0.06, i === 4 || i === 5 ? M.blue : i === 12 ? M.pe : M.term), 0.12 + i * 0.023, 0.205, 0.03, 0.02, 0.1);
+  for (let i = 0; i < 3; i++) { const m = add(parts.t, box(0.034, 0.125, 0.07, M.white), 0.45 + i * 0.038, 0.19, 0.035, 0.034, 0.125); put(m, box(0.014, 0.024, 0.02, M.dark), 0, 0.02, 0.04); }
+  for (let i = 0; i < 3; i++) { const r = cyl(0.034, 0.034, 0.045, M.dark); r.rotation.x = Math.PI / 2; add(parts.t, r, 0.11 + i * 0.1, 0.6, 0.025, 0.068, 0.075); }
+  { const k = add(parts.t, box(0.09, 0.105, 0.075, M.grey), 0.47, 0.585, 0.038, 0.09, 0.105); put(k, box(0.07, 0.07, 0.008, M.blue), 0, 0, 0.04); }
+  const runs = [];
+  for (let i = 0; i < 13; i++) { const a = 0.13 + i * 0.023; runs.push([a, 0.305, 0.43, 0.05], [a, 0.095, 0.205, 0.05]); }
+  for (let i = 0; i < 3; i++) runs.push([0.467 + i * 0.038, 0.315, 0.43, 0.06]);
+  for (let i = 0; i < 3; i++) runs.push([0.125 + i * 0.1, 0.485, 0.585, 0.025], [0.165 + i * 0.1, 0.485, 0.585, 0.025]);
+  for (const a of [0.49, 0.515, 0.54]) runs.push([a, 0.485, 0.585, 0.05], [a, 0.69, 0.83, 0.05]);
+  runs.forEach((r, k) => add(parts.w, box(0.0065, r[2] - r[1], 0.0065, WIRE[k % 4]), r[0] - 0.003, r[1], r[3], 0.0065, r[2] - r[1]));
+  const bus = new THREE.Group(); g.add(bus); bus.userData.z = 0; parts.b.push(bus);
+  const ab = (o, a, b, c, wa, wb) => { o.position.set(a + wa / 2 - PW / 2, b + wb / 2 - PH / 2, c); bus.add(o); };
+  ab(box(0.035, 0.09, 0.03, M.insul), 0.13, 0.11, 0.015, 0.035, 0.09); ab(box(0.035, 0.09, 0.03, M.insul), 0.55, 0.11, 0.015, 0.035, 0.09);
+  for (const b of [0.115, 0.143, 0.171]) ab(box(0.5, 0.018, 0.006, M.copper), 0.11, b, 0.033, 0.5, 0.018);
+  [0.467, 0.505, 0.543].forEach((x, i) => { const b0 = 0.115 + i * 0.028; ab(box(0.012, 0.19 - b0, 0.004, M.copper), x - 0.006, b0, 0.038, 0.012, 0.19 - b0); });
+  function set(gv) {
+    for (const key of ["d", "t", "w", "b"]) {
+      const L = parts[key], n = L.length;
+      L.forEach((o, k) => {
+        const a = key === "b" ? clamp(gv.b) : clamp(gv[key] * n - k);
+        o.visible = a > 0.001;
+        o.position.z = o.userData.z + (key === "w" ? 0 : (1 - a) * 0.08);
+      });
+    }
+  }
+  return { g, set };
+}
+
+// ---------------------------------------------------------------- the cabinet
+const CW = 0.95, CD = 0.42, CH = 1.2, CT = 0.025;
+function makeCabinet() {
+  const g = new THREE.Group(); scene.add(g);
+  put(g, box(CW, CH, CT, M.cabIn), 0, CH / 2, -CD / 2 + CT / 2);
+  put(g, box(CW, CT, CD, M.cabIn), 0, CT / 2, 0);
+  put(g, box(CT, CH, CD, M.cab), -CW / 2 + CT / 2, CH / 2, 0);
+  put(g, box(CT, CH, CD, M.cab), CW / 2 - CT / 2, CH / 2, 0);
+  put(g, box(CW, CT, CD, M.cab), 0, CH - CT / 2, 0);
+  const pivot = new THREE.Group(); pivot.position.set(-CW / 2, 0, CD / 2); g.add(pivot);
+  put(pivot, box(CW, CH, 0.024, M.door, 0.006), CW / 2, CH / 2, 0.012);
+  put(pivot, box(0.03, 0.16, 0.035, M.dark, 0.008), CW - 0.09, CH * 0.5, 0.04);
+  put(pivot, box(CW * 0.4, 0.06, 0.004, M.label), CW / 2, CH * 0.88, 0.026);
+  for (let k = 0; k < 5; k++) put(pivot, box(CW * 0.36, 0.012, 0.006, M.grey), CW / 2, 0.12 + k * 0.03, 0.026);
+  const lampMat = M.lamp.clone();
+  const lamp = put(pivot, cyl(0.022, 0.022, 0.02, lampMat), CW * 0.84, CH * 0.89, 0.034); lamp.rotation.x = Math.PI / 2;
+  const tick = canvasTex(128, 96, (c, w, h) => { c.fillStyle = "#489774"; c.fillRect(0, 0, w, h); c.strokeStyle = "#fff"; c.lineWidth = 12; c.lineCap = "round"; c.beginPath(); c.moveTo(30, 50); c.lineTo(56, 72); c.lineTo(100, 26); c.stroke(); });
+  const sticker = put(pivot, new THREE.Mesh(new THREE.PlaneGeometry(0.12, 0.09), new THREE.MeshStandardMaterial({ map: tick, roughness: 0.6 })), 0.16, CH * 0.7, 0.0255);
+  return { g, pivot, lampMat, sticker };
+}
+
+// ---------------------------------------------------------------- people (factory crew)
+const TAU = Math.PI * 2;
+const sstep = (a, b, x) => { const u = clamp((x - a) / (b - a)); return u * u * (3 - 2 * u); };
+const g2 = (dx, dy, sx, sy) => Math.exp(-(dx * dx) / (sx * sx) - (dy * dy) / (sy * sy));
+const HEAD_R = 0.106;
+// where a trimmed beard grows (0..1), from the direction on the head
+function beardW(nx, ny, nz, full) {
+  const ax = Math.abs(nx), fr = sstep(0.15, 0.65, nz);
+  const lips = clamp((g2(nx, ny + 0.36, 0.15, 0.045) + g2(nx, ny + 0.46, 0.13, 0.045)) * 1.6);
+  const mous = g2(nx, ny + 0.29, 0.22, 0.04) * fr;
+  if (!full) return clamp(mous * (1 - lips));
+  const lower = sstep(-0.12, -0.32, ny) * sstep(-0.45, -0.05, nz);
+  const side = sstep(0.62, 0.82, ax) * sstep(0.2, 0.0, ny) * sstep(-0.35, -0.05, nz);
+  return clamp(Math.max(lower, side, mous) * (1 - lips));
+}
+// a direction on the unit sphere -> a point on a sculpted head (metres, face toward +z)
+function headShape(nx, ny, nz, bw = 0) {
+  const ax = Math.abs(nx), fr = sstep(0.15, 0.65, nz);
+  let d = 0;
+  d -= 0.075 * g2(ax - 0.35, ny - 0.13, 0.16, 0.11) * fr;                       // eye sockets
+  d += 0.035 * g2(ax - 0.32, ny - 0.31, 0.3, 0.065) * fr;                       // brow ridge
+  d += (0.03 + 0.17 * clamp((0.2 - ny) / 0.38)) * Math.exp(-((nx / 0.085) ** 2)) * Math.exp(-(((ny + 0.02) / 0.22) ** 4)) * fr; // nose
+  d += 0.055 * g2(ax - 0.11, ny + 0.19, 0.06, 0.05) * fr;                       // nostril wings
+  d += 0.045 * g2(ax - 0.52, ny, 0.18, 0.14) * fr;                               // cheekbones
+  d -= 0.025 * g2(ax - 0.5, ny + 0.33, 0.15, 0.12) * fr;                         // under the cheekbone
+  d += (0.05 * g2(nx, ny + 0.36, 0.17, 0.045) + 0.05 * g2(nx, ny + 0.46, 0.15, 0.045) - 0.022 * g2(nx, ny + 0.41, 0.17, 0.015)) * fr; // lips
+  d += 0.06 * g2(nx, ny + 0.66, 0.16, 0.1) * fr;                                 // chin
+  d += 0.022 * bw;                                                              // beard volume
+  const rr = HEAD_R * (1 + d);
+  let x = nx * rr * 0.78, y = ny * rr * 1.1, z = nz * rr * 0.92;
+  if (ny < 0) { const k = (-ny) ** 1.5; x *= 1 - 0.3 * k; z *= 1 - 0.1 * k * (nz < 0 ? 1.5 : 0.3); }
+  if (nz < 0) z *= 1.06;
+  return V(x, y, z);
+}
+const dirOn = (x, y) => V(x, y, Math.sqrt(Math.max(0, 1 - x * x - y * y)));
+function makeHead(L) {
+  const geo = new THREE.SphereGeometry(1, 72, 54), pos = geo.attributes.position, n = new THREE.Vector3();
+  const col = new Float32Array(pos.count * 3);
+  const skin = new THREE.Color(L.skin);
+  const lip = skin.clone().multiplyScalar(0.8).lerp(new THREE.Color(0x9a4f45), 0.3);
+  const blush = skin.clone().lerp(new THREE.Color(0xc0645a), 0.2);
+  const shade = skin.clone().multiplyScalar(0.86);
+  const hairC = new THREE.Color(L.beardCol || L.hairCol || 0x1a1410), c = new THREE.Color();
+  for (let i = 0; i < pos.count; i++) {
+    n.fromBufferAttribute(pos, i).normalize();
+    const bw = L.beard ? beardW(n.x, n.y, n.z, true) : L.moustache ? beardW(n.x, n.y, n.z, false) : 0;
+    const p = headShape(n.x, n.y, n.z, bw); pos.setXYZ(i, p.x, p.y, p.z);
+    const fr = sstep(0.15, 0.65, n.z), ax = Math.abs(n.x);
+    c.copy(skin).lerp(blush, g2(ax - 0.5, n.y + 0.12, 0.2, 0.15) * fr);
+    c.lerp(shade, g2(ax - 0.35, n.y - 0.13, 0.17, 0.12) * fr * 0.8);             // soft shade in the eye sockets
+    c.lerp(lip, clamp((g2(n.x, n.y + 0.36, 0.15, 0.04) + g2(n.x, n.y + 0.46, 0.13, 0.045)) * 1.3) * fr);
+    c.lerp(hairC, bw * 0.9);
+    if (L.stubble && !L.beard) c.lerp(hairC, beardW(n.x, n.y, n.z, true) * 0.28);
+    col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
+  }
+  geo.setAttribute("color", new THREE.BufferAttribute(col, 3)); geo.computeVertexNormals();
+  const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.58 })); m.castShadow = true;
+  return m;
+}
+// a shell that follows the skull: hair, caps
+function shell(keep, scale, mat) {
+  const geo = new THREE.SphereGeometry(1, 56, 40), pos = geo.attributes.position, n = new THREE.Vector3(), ok = [];
+  for (let i = 0; i < pos.count; i++) {
+    n.fromBufferAttribute(pos, i).normalize(); ok[i] = keep(n.x, n.y, n.z);
+    const p = headShape(n.x, n.y, n.z).multiplyScalar(scale); pos.setXYZ(i, p.x, p.y, p.z);
+  }
+  const idx = geo.index.array, out = [];
+  for (let k = 0; k < idx.length; k += 3) if (ok[idx[k]] && ok[idx[k + 1]] && ok[idx[k + 2]]) out.push(idx[k], idx[k + 1], idx[k + 2]);
+  geo.setIndex(out); geo.computeVertexNormals();
+  const m = new THREE.Mesh(geo, mat); m.castShadow = true; return m;
+}
+const hairline = (ny, nz) => ny > (nz > 0 ? 0.15 + 0.4 * nz : 0.15 + 0.5 * nz);
+function lathe(pts, mat, seg = 28) { const m = new THREE.Mesh(new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), seg), mat); m.castShadow = true; return m; }
+const capsule = (r, len, mat) => { const m = new THREE.Mesh(new THREE.CapsuleGeometry(r, Math.max(0.001, len - 2 * r), 4, 10), mat); m.castShadow = true; return m; };
+
+function face(head, L, skinMat) {
+  head.add(makeHead(L));
+  const white = std(0xf2eee8, 0.2), iris = std(L.eye || 0x3b2616, 0.3), pupil = std(0x070605, 0.1), shine = std(0xffffff, 0.05);
+  const brow = std(L.hairCol || 0x17130f, 0.9), lash = std(0x1a1310, 0.7);
+  const eyes = [];
+  for (const s of [-1, 1]) {
+    const c = headShape(...dirOn(s * 0.35, 0.13).toArray());
+    const e = new THREE.Group(); e.position.set(c.x, c.y, c.z - 0.0068); head.add(e);
+    e.add(new THREE.Mesh(new THREE.SphereGeometry(0.0118, 20, 14), white));
+    put(e, new THREE.Mesh(new THREE.SphereGeometry(0.0056, 18, 12), iris), 0, 0, 0.0099).scale.set(1, 1, 0.45);
+    put(e, new THREE.Mesh(new THREE.SphereGeometry(0.0027, 12, 8), pupil), 0, 0, 0.0113).scale.set(1, 1, 0.4);
+    put(e, new THREE.Mesh(new THREE.SphereGeometry(0.0011, 6, 4), shine), 0.0018, 0.0018, 0.0118);
+    const lid = put(e, new THREE.Mesh(new THREE.SphereGeometry(0.0127, 20, 8, 0, TAU, 0, Math.PI * 0.4), skinMat), 0, 0, 0); lid.rotation.x = 0.32;
+    const ln = put(e, new THREE.Mesh(new THREE.TorusGeometry(0.0121, 0.0009, 4, 18, Math.PI * 0.8), lash), 0, 0.0004, 0.0026);
+    ln.rotation.set(-1.2, 0, Math.PI * 0.1); ln.scale.set(1, 1, 1);
+    const low = put(e, new THREE.Mesh(new THREE.SphereGeometry(0.0124, 20, 6, 0, TAU, Math.PI * 0.72, Math.PI * 0.28), skinMat), 0, 0, 0); low.rotation.x = -0.25;
+    eyes.push(e);
+    const bp = headShape(...dirOn(s * 0.34, 0.32).toArray());
+    const b = put(head, capsule(0.0032, 0.03, brow), bp.x, bp.y, bp.z + 0.0015); b.rotation.set(0, s * 0.35, Math.PI / 2 + s * 0.1);
+    const ep = headShape(s * 0.99, 0.03, -0.12);
+    const ear = put(head, new THREE.Mesh(new THREE.SphereGeometry(0.023, 14, 12), skinMat), ep.x + s * 0.003, ep.y, ep.z); ear.scale.set(0.38, 1, 0.66); ear.rotation.y = s * 0.25;
+    const rim = put(head, new THREE.Mesh(new THREE.TorusGeometry(0.0155, 0.0036, 6, 16), skinMat), ep.x + s * 0.007, ep.y + 0.002, ep.z); rim.rotation.y = s * Math.PI / 2 + s * 0.25; rim.scale.set(1, 1.35, 1);
+  }
+  return eyes;
+}
+function makeHand(mat, s, parent) {
+  const h = new THREE.Group(); h.position.y = -0.255; parent.add(h);
+  const palm = new THREE.Mesh(new RoundedBoxGeometry(0.027, 0.08, 0.07, 3, 0.011), mat); palm.position.y = -0.04; palm.castShadow = true; h.add(palm);
+  const fingers = [];
+  [[0.025, 0.046, 0.0086], [0.0085, 0.051, 0.0089], [-0.0085, 0.048, 0.0085], [-0.024, 0.038, 0.0076]].forEach(([z, len, r]) => {
+    const f1 = new THREE.Group(); f1.position.set(0, -0.077, z); h.add(f1);
+    put(f1, capsule(r, len * 0.56, mat), 0, -len * 0.25, 0);
+    const f2 = new THREE.Group(); f2.position.y = -len * 0.5; f1.add(f2);
+    put(f2, capsule(r * 0.9, len * 0.5, mat), 0, -len * 0.22, 0);
+    fingers.push([f1, f2]);
+  });
+  const t1 = new THREE.Group(); t1.position.set(-s * 0.009, -0.03, 0.033); h.add(t1);
+  put(t1, capsule(0.0098, 0.03, mat), 0, -0.013, 0);
+  const t2 = new THREE.Group(); t2.position.y = -0.027; t1.add(t2);
+  put(t2, capsule(0.0088, 0.026, mat), 0, -0.011, 0);
+  return { h, fingers, thumb: [t1, t2], s };
+}
+function curlHand(H, k) {
+  const sgn = -H.s;                       // toward the palm (the body side)
+  H.fingers.forEach(([a, b], i) => { a.rotation.z = sgn * (0.25 + k * (1.0 + i * 0.08)); b.rotation.z = sgn * (0.3 + k * 1.1); });
+  H.thumb[0].rotation.set(-0.45 - k * 0.2, 0, sgn * (0.35 + k * 0.45)); H.thumb[1].rotation.z = sgn * (0.2 + k * 0.5);
+}
+function worker(L) {
+  const skin = std(L.skin, 0.55), cloth = std(L.cov, 0.82), band = std(0xdadee2, 0.3, 0.3, { emissive: 0x4a4f54, emissiveIntensity: 0.35 });
+  const hand = L.gloves ? std(0x3b3f44, 0.75) : skin, B = L.build || 1;
+  const root = new THREE.Group(), pelvis = new THREE.Group(); root.add(pelvis); scene.add(root);
+  const P = { root, pelvis, legs: [], arms: [] };
+  const pv = lathe([[0.001, 0.08], [0.16, 0.07], [0.172, 0], [0.162, -0.07], [0.11, -0.11], [0.001, -0.115]], cloth); pv.scale.set(1.0 * B, 1, 0.8); pelvis.add(pv);
+  for (const s of [-1, 1]) {
+    const hip = new THREE.Group(); hip.position.set(s * 0.085 * B, -0.02, 0); pelvis.add(hip);
+    hip.add(lathe([[0.001, 0.02], [0.084, 0], [0.083, -0.14], [0.067, -0.36], [0.058, -0.42], [0.001, -0.43]], cloth, 20));
+    const knee = new THREE.Group(); knee.position.y = -0.42; hip.add(knee);
+    knee.add(new THREE.Mesh(new THREE.SphereGeometry(0.059, 14, 10), cloth));
+    knee.add(lathe([[0.001, 0], [0.058, -0.02], [0.063, -0.11], [0.05, -0.25], [0.046, -0.34], [0.001, -0.35]], cloth, 20));
+    if (!L.smock) put(knee, cyl(0.064, 0.06, 0.034, band, 20), 0, -0.17, 0);
+    put(knee, cyl(0.052, 0.056, 0.09, M.boot, 16), 0, -0.36, 0);
+    put(knee, box(0.104, 0.07, 0.25, M.boot, 0.03), 0, -0.425, 0.045);
+    const toe = put(knee, new THREE.Mesh(new THREE.SphereGeometry(0.052, 14, 10), M.boot), 0, -0.43, 0.13); toe.scale.set(1, 0.68, 0.9);
+    put(knee, box(0.108, 0.016, 0.26, std(0x1b1b1b, 0.9), 0.006), 0, -0.455, 0.045);
+    P.legs.push({ hip, knee });
+  }
+  const torso = new THREE.Group(); pelvis.add(torso); P.torso = torso;
+  const tPts = [[0.001, 0.02], [0.15, 0.04], [0.152, 0.14], [0.163, 0.26], [0.18, 0.4], [0.184, 0.5], [0.17, 0.57], [0.12, 0.63], [0.06, 0.665], [0.001, 0.67]];
+  const tsx = 1.0 * B, tsz = 0.7;
+  const top = L.smock ? std(L.smock, 0.85) : cloth;
+  const tm = lathe(tPts, top, 32); tm.scale.set(tsx, 1, tsz); torso.add(tm);
+  if (L.smock) {
+    const sk = lathe([[0.158, 0.06], [0.175, -0.1], [0.19, -0.3], [0.001, -0.3]], top, 32); sk.scale.set(tsx, 1, tsz * 1.1); sk.material = top; torso.add(sk);
+    put(torso, box(0.1, 0.28, 0.01, std(0x2f3a4a, 0.8)), 0, 0.44, 0.122);
+    put(torso, box(0.07, 0.05, 0.006, std(0x489774, 0.6)), 0.11, 0.46, 0.12);
+  } else {
+    for (const [y, r] of [[0.45, 0.184], [0.14, 0.153]]) { const b = put(torso, new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.034, 32, 1, true), band), 0, y, 0); b.scale.set(tsx * 1.015, 1, tsz * 1.03); }
+    put(torso, box(0.01, 0.46, 0.006, M.dark), 0, 0.36, 0.121);
+    put(torso, box(0.085, 0.075, 0.008, std(L.cov, 0.9)), 0.1, 0.5, 0.118);
+    const col = put(torso, new THREE.Mesh(new THREE.TorusGeometry(0.062, 0.018, 8, 20), cloth), 0, 0.635, 0); col.rotation.x = Math.PI / 2; col.scale.set(1.15, 0.95, 1);
+  }
+  put(torso, cyl(0.048, 0.056, 0.13, skin, 16), 0, 0.7, 0);
+  const head = new THREE.Group(); head.position.y = 0.805; torso.add(head); P.head = head;
+  face(head, L, skin);
+  const hairMat = std(L.hairCol || 0x17130f, 0.9, 0, { side: THREE.DoubleSide });
+  if (L.hair === "cap") {
+    head.add(shell((x, y, z) => hairline(y, z) && y < 0.42, 1.035, hairMat));
+    const cm = std(L.cap, 0.7, 0, { side: THREE.DoubleSide });
+    head.add(shell((x, y, z) => y > (z > 0 ? 0.3 + 0.26 * z : 0.3), 1.075, cm));
+    const bp = headShape(0, 0.56, 0.83).multiplyScalar(1.075);
+    const brim = put(head, box(0.15, 0.01, 0.085, cm, 0.004), 0, bp.y - 0.004, bp.z + 0.03); brim.rotation.x = 0.18;
+  } else if (L.hair === "kufi") {
+    head.add(shell((x, y, z) => hairline(y, z) && y < 0.5, 1.03, hairMat));
+    head.add(shell((x, y, z) => y > 0.45, 1.06, std(0xf3f1ec, 0.9, 0, { side: THREE.DoubleSide })));
+  } else if (L.hair === "hat") {
+    head.add(shell((x, y, z) => hairline(y, z) && y < 0.4, 1.03, hairMat));
+    const hm = std(L.hat, 0.45, 0, { side: THREE.DoubleSide });
+    head.add(shell((x, y, z) => y > (z > 0 ? 0.28 + 0.2 * z : 0.22), 1.16, hm));
+    const rp = headShape(0, 0.45, 0.89).multiplyScalar(1.16);
+    const peak = put(head, new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.008, 24, 1, false, -0.9, 1.8), hm), 0, rp.y - 0.008, 0.01); peak.scale.set(1, 1, 1.25);
+  } else {
+    head.add(shell((x, y, z) => hairline(y, z), L.hair === "crop" ? 1.025 : 1.05, hairMat));
+  }
+  if (L.glasses) {
+    const e = headShape(...dirOn(0.35, 0.13).toArray());
+    const gm = new THREE.MeshPhysicalMaterial({ color: 0xbfd7e3, roughness: 0.05, metalness: 0, transparent: true, opacity: 0.3, clearcoat: 1 });
+    put(head, new THREE.Mesh(new RoundedBoxGeometry(0.135, 0.032, 0.006, 2, 0.003), gm), 0, e.y + 0.001, e.z + 0.012);
+    put(head, box(0.137, 0.006, 0.008, std(0x2c3136, 0.5)), 0, e.y + 0.016, e.z + 0.012);
+    for (const s of [-1, 1]) put(head, box(0.004, 0.005, 0.1, std(0x2c3136, 0.5)), s * 0.07, e.y + 0.014, e.z - 0.04);
+  }
+  for (const s of [-1, 1]) {
+    const sl = L.smock ? std(L.smock, 0.85) : cloth;
+    const sh = new THREE.Group(); sh.position.set(s * 0.2 * B, 0.555, 0); torso.add(sh);
+    const del = put(sh, new THREE.Mesh(new THREE.SphereGeometry(0.063, 16, 12), sl), 0, -0.005, 0); del.scale.set(0.95, 1.05, 1); del.castShadow = true;
+    put(sh, cyl(0.055, 0.045, 0.27, sl, 16), 0, -0.15, 0);
+    const el = new THREE.Group(); el.position.y = -0.3; sh.add(el);
+    el.add(new THREE.Mesh(new THREE.SphereGeometry(0.046, 14, 10), sl));
+    el.add(lathe([[0.001, 0], [0.045, -0.01], [0.05, -0.07], [0.042, -0.18], [0.036, -0.235], [0.001, -0.24]], sl, 18));
+    put(el, cyl(0.04, 0.04, 0.02, sl, 16), 0, -0.228, 0);
+    put(el, cyl(0.026, 0.028, 0.04, hand, 12), 0, -0.248, 0);
+    const H = makeHand(hand, s, el);
+    P.arms.push({ sh, el, H });
+  }
+  return P;
+}
+function poseStand(P, t) {
+  if (P.R) return realPose(P.R, "stand", t);
+  P.pelvis.position.set(0, 0.93, 0); P.torso.rotation.x = 0;
+  for (const { hip, knee } of P.legs) { hip.rotation.set(0, 0, 0); knee.rotation.set(0, 0, 0); }
+  P.arms.forEach(({ sh, el, H }, i) => { sh.rotation.set(-0.06, 0, (i ? 1 : -1) * 0.07); el.rotation.set(-0.22, 0, 0); curlHand(H, 0.25); });
+  P.head.rotation.set(0, Math.sin(t * 0.6) * 0.2, 0);
+}
+function poseWork(P, t, high, k) {
+  if (P.R) return realPose(P.R, "work", t, high, k);
+  P.pelvis.position.set(0, 0.93, 0); P.torso.rotation.x = high ? 0.02 : 0.16;
+  for (const { hip, knee } of P.legs) { hip.rotation.set(0, 0, 0); knee.rotation.set(0, 0, 0); }
+  P.arms.forEach(({ sh, el, H }, i) => {
+    sh.rotation.set(-(high ? 1.15 : 0.7) + Math.sin(t * 2.6 + i * 1.7) * 0.07 * k, 0, (i ? 1 : -1) * 0.14);
+    el.rotation.set(-(high ? 0.55 : 0.85) + Math.sin(t * 6.5 + i * 2.3) * 0.16 * k, 0, 0);
+    curlHand(H, 0.55 + Math.sin(t * 4 + i) * 0.15 * k);
+  });
+  P.head.rotation.set(high ? 0.05 : 0.38, Math.sin(t * 0.9) * 0.08 * k, 0);
+}
+function poseWalk(P, t) {
+  if (P.R) return realPose(P.R, "walk", t);
+  P.pelvis.position.set(0, 0.93 + Math.abs(Math.sin(t * 6)) * 0.025, 0); P.torso.rotation.x = 0.03;
+  P.legs.forEach(({ hip, knee }, i) => { const ph = t * 6 + (i ? Math.PI : 0); hip.rotation.set(Math.sin(ph) * 0.45, 0, 0); knee.rotation.set(Math.max(0, -Math.sin(ph - 0.6)) * 0.7, 0, 0); });
+  P.arms.forEach(({ sh, el, H }, i) => { sh.rotation.set(-Math.sin(t * 6 + (i ? Math.PI : 0)) * 0.35, 0, (i ? 1 : -1) * 0.07); el.rotation.set(-0.3, 0, 0); curlHand(H, 0.35); });
+  P.head.rotation.set(0, 0, 0);
+}
+const CREW = {
+  mount: { cov: 0x25324d, skin: 0xb07a52, eye: 0x4a3420, hair: "short", hairCol: 0x15110e, glasses: true, stubble: true, build: 1.0 },
+  wire: { cov: 0x2b3a56, skin: 0x8d5a3b, hair: "cap", cap: 0x489774, hairCol: 0x120e0b, beard: true, build: 1.06 },
+  bus1: { cov: 0x3b4047, skin: 0xc8956c, hair: "crop", hairCol: 0x2a1e16, moustache: true, stubble: true, gloves: true, build: 1.1 },
+  bus2: { cov: 0x25324d, skin: 0x6e4630, hair: "hat", hat: 0xf2c230, hairCol: 0x0f0c0a, glasses: true, gloves: true, build: 1.04 },
+  bus3: { cov: 0x2b3a56, skin: 0xd2a27c, eye: 0x5a6a48, hair: "short", hairCol: 0x3a2a1e, beard: true, beardCol: 0x3a2a1e, gloves: true, build: 0.96 },
+  box: { cov: 0x25324d, skin: 0xa56d47, hair: "kufi", hairCol: 0x161210, beard: true, build: 1.02 },
+  qc: { smock: 0xdfe5e8, cov: 0x2b2f36, skin: 0xc48f68, hair: "short", hairCol: 0x1d1813, glasses: true, stubble: true, build: 0.97 },
+  pack: { cov: 0x3b4047, skin: 0x8a5a3c, hair: "hat", hat: 0xf4f2ee, hairCol: 0x15110e, moustache: true, gloves: true, build: 1.08 }
+};
+
+// ---------------------------------------------------------------- stations
+// 1 mounting
+bench(SX[0] - 1.1, -1.3, 2.2, 1.05, M.top, 11);
+toolbox(SX[0] + 0.72, 0.9, -1.05);
+put(scene, box(0.24, 0.1, 0.34, M.bin, 0.01), SX[0] - 0.9, 0.95, -1.05);
+put(scene, box(0.18, 0.1, 0.34, M.white, 0.01), SX[0] - 0.64, 0.95, -1.05);
+rack(SX[0] - 0.4, WALLZ + 0.05, 1.9, 1.95, 4);
+for (let k = 0; k < 4; k++) put(scene, box(0.06, 1.95 - k * 0.07, 0.07, M.duct), SX[0] - 1.9 + k * 0.1, (1.95 - k * 0.07) / 2, WALLZ + 0.12);
+{ const p = makePallet(); p.scale.set(0.85, 1, 0.9); p.position.set(SX[0] - 3.2, 0, -1.9); scene.add(p); for (let k = 0; k < 6; k++) put(scene, box(PW, 0.016, PH * 0.62, M.plate), SX[0] - 3.2, PALH + 0.01 + k * 0.02, -1.9); }
+// 2 wiring
+put(scene, box(0.08, 0.05, 0.7, M.steel), SX[1] - 0.52, 0.025, -0.82); put(scene, box(0.08, 0.05, 0.7, M.steel), SX[1] + 0.52, 0.025, -0.82);
+put(scene, box(0.05, 1.8, 0.05, M.steel), SX[1] - 0.52, 0.95, -0.86); put(scene, box(0.05, 1.8, 0.05, M.steel), SX[1] + 0.52, 0.95, -0.86);
+put(scene, box(1.08, 0.04, 0.05, M.steel), SX[1], 0.68, -0.86); put(scene, box(1.08, 0.04, 0.05, M.steel), SX[1], 1.7, -0.86);
+bench(SX[1] + 1.15, -1.45, 0.8, 0.6, M.top, 5);
+spool(SX[1] + 1.35, 0.9, -1.2, WIRE[0]); spool(SX[1] + 1.7, 0.9, -1.2, WIRE[2]);
+rack(SX[1] + 0.8, WALLZ + 0.05, 1.5, 1.5, 3, (g, x, y, z, w) => { for (let k = 0; k < 4; k++) { const sx = x + 0.22 + k * 0.36; put(g, cyl(0.15, 0.15, 0.03, M.dark), sx, y + 0.03, z + 0.23); put(g, cyl(0.12, 0.12, 0.12, WIRE[k]), sx, y + 0.11, z + 0.23); put(g, cyl(0.15, 0.15, 0.03, M.dark), sx, y + 0.18, z + 0.23); } });
+{ const sp = makePanel(); sp.set({ d: 1, t: 0, w: 0, b: 0 }); sp.g.position.set(SX[1] - 1.9, 0.06 + PH / 2, WALLZ + 0.3); sp.g.rotation.x = -0.12; }
+// 3 busbar
+const ram = (() => {
+  const g = new THREE.Group(); g.position.set(SX[2] - 1.45, 0, -1.95); scene.add(g);
+  const blue = std(0x2c62c2, 0.45, 0.3);
+  put(g, box(1.3, 0.8, 0.85, blue, 0.02), 0, 0.4, 0);
+  put(g, box(1.22, 0.05, 0.77, M.dark), 0, 0.825, 0);
+  put(g, box(0.36, 0.42, 0.26, M.white, 0.01), 0.38, 1.06, -0.18);
+  put(g, cyl(0.025, 0.025, 0.02, std(0x3a9a5c, 0.4)), 0.3, 1.2, -0.04).rotation.x = Math.PI / 2;
+  put(g, cyl(0.025, 0.025, 0.02, M.red), 0.45, 1.2, -0.04).rotation.x = Math.PI / 2;
+  put(g, box(0.5, 0.95, 0.48, blue, 0.02), -0.28, 1.32, -0.15);
+  put(g, box(0.5, 0.2, 0.68, blue, 0.02), -0.28, 1.9, -0.05);
+  put(g, cyl(0.1, 0.1, 0.26, M.rail), -0.28, 2.13, -0.05);
+  put(g, box(0.18, 0.07, 0.16, M.grey), -0.28, 0.885, 0.2);
+  put(g, box(1.14, 0.014, 0.06, M.copper), 0, 0.86, 0.26);
+  return put(g, box(0.1, 0.23, 0.1, M.rail), -0.28, 1.6, 0.2);
+})();
+bench(SX[2] - 0.3, -1.3, 2.2, 1.05, M.top, 23);
+for (let k = 0; k < 3; k++) put(scene, box(0.42 - k * 0.08, 0.012, 0.04, M.copper), SX[2] + 1.6, 0.906, -1.15 + k * 0.08);
+toolbox(SX[2] + 0.0, 0.9, -1.12);
+rack(SX[2] + 0.4, WALLZ + 0.05, 1.8, 1.2, 3, (g, x, y, z, w) => { for (let k = 0; k < 4; k++) put(g, box(w - 0.06, 0.012 + (k % 2) * 0.006, 0.05, M.copper), x + w / 2, y + 0.01, z + 0.08 + k * 0.09); });
+// 4 box assembly
+closedCabinet(SX[3] - 2.6, WALLZ + 0.3); closedCabinet(SX[3] - 1.55, WALLZ + 0.3);
+rack(SX[3] + 0.9, WALLZ + 0.05, 1.5, 1.95, 4);
+carton(scene, SX[3] - 1.7, 0, -0.9, 0.55, 0.42, 0.5); carton(scene, SX[3] - 1.68, 0.42, -0.9, 0.45, 0.3, 0.4);
+// 5 quality control
+bench(SX[4] - 0.2, -2.35, 1.8, 0.72, M.mat, 31);
+{ const g = new THREE.Group(); g.position.set(SX[4] - 0.02, 0.9, -1.78); scene.add(g);
+  put(g, box(0.16, 0.05, 0.24, M.yellow, 0.012), 0, 0.025, 0); put(g, box(0.11, 0.006, 0.08, std(0xc7d6c9, 0.3)), 0, 0.052, -0.04);
+  put(g, cyl(0.03, 0.03, 0.014, M.dark), 0, 0.055, 0.05); }
+put(scene, box(0.5, 0.025, 0.34, M.dark), SX[4] + 0.7, 0.913, -2.0);
+{ const s = put(scene, box(0.48, 0.3, 0.015, M.dark), SX[4] + 0.7, 1.07, -2.17); s.rotation.x = -0.25; }
+// 6 packing
+rack(SX[5] - 2.4, WALLZ + 0.05, 1.5, 1.95, 4);
+for (let k = 0; k < 5; k++) { put(scene, cyl(0.1, 0.1, 0.5, std(0xeef1f2, 0.3)), SX[5] + 1.0 + (k % 3) * 0.24, 0.25, -2.1 + Math.floor(k / 3) * 0.24); put(scene, cyl(0.035, 0.035, 0.505, std(0xb89a6a, 0.8)), SX[5] + 1.0 + (k % 3) * 0.24, 0.25, -2.1 + Math.floor(k / 3) * 0.24); }
+carton(scene, SX[5] + 1.25, 0, -1.55, 0.6, 0.4, 0.45);
+put(scene, cyl(0.3, 0.3, 0.88, std(0x244a96, 0.45, 0.3)), SX[5] + 2.1, 0.44, -1.95);
+{ const j = new THREE.Group(); j.position.set(SX[5] - 1.8, 0, 1.6); j.rotation.y = 0.4; scene.add(j);
+  put(j, box(0.14, 0.06, 1.1, std(0xc8402c, 0.5, 0.2)), -0.23, 0.05, 0); put(j, box(0.14, 0.06, 1.1, std(0xc8402c, 0.5, 0.2)), 0.23, 0.05, 0);
+  put(j, box(0.62, 0.34, 0.2, std(0xc8402c, 0.5, 0.2), 0.02), 0, 0.17, 0.6); const h = put(j, box(0.04, 0.9, 0.04, M.dark), 0, 0.7, 0.75); h.rotation.x = 0.35; }
+// bottleneck marker on the wiring floor
+const glow = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.4), M.glow); glow.rotation.x = -Math.PI / 2; glow.position.set(SX[1] + 0.3, 0.006, -1.0); scene.add(glow);
+const glowEdge = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.PlaneGeometry(2.6, 2.4)), new THREE.LineBasicMaterial({ color: 0xd08a1e, transparent: true, opacity: 0 }));
+glowEdge.rotation.x = -Math.PI / 2; glowEdge.position.set(SX[1] + 0.3, 0.008, -1.0); scene.add(glowEdge);
+
+// ---------------------------------------------------------------- the actors
+const hero = makePanel(), next = makePanel();
+const cab = makeCabinet();
+const pallet = makePallet(); scene.add(pallet);
+const film = put(scene, box(1.24, 1, 0.94, M.film), 0, 0, 0); film.castShadow = false;
+const bag = put(scene, box(CW + 0.07, 1, CD + 0.07, M.film), 0, 0, 0); bag.castShadow = false;
+bag.add(new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(CW + 0.07, 1, CD + 0.07)), new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9 })));
+const leads = [0xc23a2e, 0x24272a].map((c, i) => {
+  const a = V(SX[4] - 0.02, 0.96, -1.7), b = V(SX[4] + 0.06 + i * 0.05, 0.78, -0.53);
+  const curve = new THREE.CatmullRomCurve3([a, V(lerp(a.x, b.x, 0.5) - 0.12, 0.62, lerp(a.z, b.z, 0.5)), b]);
+  const m = new THREE.Mesh(new THREE.TubeGeometry(curve, 30, 0.006, 6), std(c, 0.5)); scene.add(m); return m;
+});
+
+const W = {};
+for (const k of Object.keys(CREW)) W[k] = worker(CREW[k]);
+
+// ---------------------------------------------------------------- real crew
+// Microsoft Rocketbox construction workers (MIT licence, assets/crew/LICENSE.txt): their own workwear, tool belts and
+// helmets. Posed every frame by aiming their bones. The drawn figures above stay as the fallback.
+const CREWSET = {"CM01":{"code":"m111","parts":{"body":{"color":"m111_body_color.jpg","normal":"m111_body_normal.jpg"},"head":{"color":"m111_head_color.jpg","normal":"m111_head_normal.jpg"},"helmet":{"color":"m111_helmet_color.jpg","normal":"m111_helmet_normal.jpg"},"opacity":{"color":"m111_opacity_color.png"},"tools":{"color":"m111_tools_color.jpg","normal":"m111_tools_normal.jpg"}}},"CM02":{"code":"m101","parts":{"body":{"color":"m101_body_color.jpg","normal":"m101_body_normal.jpg"},"head":{"color":"m101_head_color.jpg","normal":"m101_head_normal.jpg"},"helmet":{"color":"m101_helmet_color.jpg","normal":"m101_helmet_normal.jpg"}}},"CM03":{"code":"m102","parts":{"body":{"color":"m102_body_color.jpg","normal":"m102_body_normal.jpg"},"head":{"color":"m102_head_color.jpg","normal":"m102_head_normal.jpg"},"helmet":{"color":"m102_helmet_color.jpg","normal":"m102_helmet_normal.jpg"},"tools":{"color":"m102_tools_color.jpg","normal":"m102_tools_normal.jpg"}}},"CM04":{"code":"m103","parts":{"body":{"color":"m103_body_color.jpg","normal":"m103_body_normal.jpg"},"head":{"color":"m103_head_color.jpg","normal":"m103_head_normal.jpg"},"helmet":{"color":"m103_helmet_color.jpg","normal":"m103_helmet_normal.jpg"},"tools":{"color":"m103_tools_color.jpg","normal":"m103_tools_normal.jpg"}}},"CM05":{"code":"m104","parts":{"body":{"color":"m104_body_color.jpg","normal":"m104_body_normal.jpg"},"head":{"color":"m104_head_color.jpg","normal":"m104_head_normal.jpg"},"helmet":{"color":"m104_helmet_color.jpg","normal":"m104_helmet_normal.jpg"}}},"CM06":{"code":"m105","parts":{"body":{"color":"m105_body_color.jpg","normal":"m105_body_normal.jpg"},"head":{"color":"m105_head_color.jpg","normal":"m105_head_normal.jpg"},"helmet":{"color":"m105_helmet_color.jpg","normal":"m105_helmet_normal.jpg"},"tools":{"color":"m105_tools_color.jpg","normal":"m105_tools_normal.jpg"}}},"CM07":{"code":"m107","parts":{"body":{"color":"m107_body_color.jpg","normal":"m107_body_normal.jpg"},"head":{"color":"m107_head_color.jpg","normal":"m107_head_normal.jpg"},"helmet":{"color":"m107_helmet_color.jpg","normal":"m107_helmet_normal.jpg"}}},"CM08":{"code":"m108","parts":{"body":{"color":"m108_body_color.jpg","normal":"m108_body_normal.jpg"},"head":{"color":"m108_head_color.jpg","normal":"m108_head_normal.jpg"},"helmet":{"color":"m108_helmet_color.jpg","normal":"m108_helmet_normal.jpg"}}}};
+const REAL = { mount: "CM02", wire: "CM03", bus1: "CM07", bus2: "CM05", bus3: "CM08", box: "CM06", qc: "CM01", pack: "CM04" };
+const GEAR = {};
+const BONE = (model, n) => model.getObjectByName("Bip01_" + n.replace(/ /g, "_")) || model.getObjectByName("Bip01 " + n);
+const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _v1 = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3(), _dir = new THREE.Vector3();
+const UP = new THREE.Vector3(0, 1, 0), RIGHT = new THREE.Vector3(1, 0, 0);
+function rotWorld(bone, q) { bone.parent.getWorldQuaternion(_q2); bone.quaternion.premultiply(_q2).premultiply(q).premultiply(_q2.invert()); bone.updateMatrixWorld(true); }
+function aimBone(P, bone, child, dir) {
+  if (!bone || !child) return;
+  bone.getWorldPosition(_v1); child.getWorldPosition(_v2); _v2.sub(_v1).normalize();
+  _v3.copy(dir).normalize().applyQuaternion(P.rootQ); rotWorld(bone, _q.setFromUnitVectors(_v2, _v3));
+}
+function turnBone(P, bone, axis, angle) { if (!bone) return; _v3.copy(axis).applyQuaternion(P.rootQ); rotWorld(bone, _q.setFromAxisAngle(_v3, angle)); }
+
+function hardHat(col) {
+  const g = new THREE.Group(), m = std(col, 0.35);
+  const dome = put(g, new THREE.Mesh(new THREE.SphereGeometry(0.135, 32, 14, 0, TAU, 0, Math.PI * 0.5), m), 0, -0.01, 0); dome.scale.set(1, 0.92, 1.12);
+  const brim = put(g, new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.008, 40), m), 0, -0.012, 0.012); brim.scale.set(1, 1, 1.18);
+  g.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  return g;
+}
+function workCap(col) {
+  const g = new THREE.Group(), m = std(col, 0.8, 0, { side: THREE.DoubleSide });
+  const dome = put(g, new THREE.Mesh(new THREE.SphereGeometry(0.115, 32, 12, 0, TAU, 0, Math.PI * 0.5), m), 0, 0.004, -0.008); dome.scale.set(1, 0.8, 1.08);
+  const bill = put(g, new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.008, 28, 1, false, -1.05, 2.1), m), 0, -0.012, 0.06); bill.scale.set(1, 1, 1.05); bill.rotation.x = 0.08;
+  g.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  return g;
+}
+function hiVis(col, rx, rz, hgt) {
+  const g = new THREE.Group(), m = std(col, 0.6, 0, { side: THREE.DoubleSide, emissive: col, emissiveIntensity: 0.08 });
+  const strip = std(0xe9ecef, 0.25, 0.4, { side: THREE.DoubleSide, emissive: 0x5a5f64, emissiveIntensity: 0.4 });
+  const shell = put(g, new THREE.Mesh(new THREE.CylinderGeometry(1, 0.97, 1, 36, 1, true), m), 0, 0, 0); shell.scale.set(rx, hgt, rz); shell.castShadow = true;
+  put(g, box(0.008, hgt * 0.98, 0.004, std(0x3a3d40, 0.5)), 0, 0, rz * 0.995);
+  for (const y of [-0.22, 0.08]) { const s = put(g, new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 0.05, 36, 1, true), strip), 0, y * hgt, 0); s.scale.set(rx * 1.01, hgt, rz * 1.01); }
+  for (const s of [-1, 1]) { const st = put(g, box(0.06, 0.012, rz * 2.02, m), s * rx * 0.55, hgt / 2 + 0.004, 0); st.rotation.z = s * -0.25; }
+  return g;
+}
+function safetyGlasses(eL, eR) {
+  const g = new THREE.Group(), frame = std(0x2a2f35, 0.4);
+  const lens = new THREE.MeshPhysicalMaterial({ color: 0xd8e8f0, roughness: 0.05, transparent: true, opacity: 0.28, clearcoat: 1 });
+  const mid = eL.clone().add(eR).multiplyScalar(0.5), half = Math.abs(eR.x - eL.x) / 2;
+  g.position.copy(mid).add(V(0, 0.002, 0.03));
+  put(g, new THREE.Mesh(new RoundedBoxGeometry(half * 2 + 0.05, 0.036, 0.004, 2, 0.002), lens), 0, 0, 0);
+  put(g, box(half * 2 + 0.052, 0.005, 0.007, frame), 0, 0.017, 0);
+  for (const s of [-1, 1]) put(g, box(0.003, 0.004, 0.1, frame), s * (half + 0.026), 0.014, -0.05);
+  return g;
+}
+function realPerson(model, gear) {
+  const fix = new THREE.Group(); fix.add(model);
+  const root = new THREE.Group(); root.add(fix);
+  let bx = new THREE.Box3().setFromObject(model), size = bx.getSize(new THREE.Vector3());
+  if (size.z > size.y * 1.5) model.rotation.x = -Math.PI / 2;
+  root.updateMatrixWorld(true); bx = new THREE.Box3().setFromObject(model); size = bx.getSize(new THREE.Vector3());
+  fix.scale.setScalar(1.76 / size.y); root.updateMatrixWorld(true);
+  const b = {};
+  for (const n of ["Pelvis", "Spine", "Spine1", "Spine2", "Neck", "Head", "L Thigh", "L Calf", "L Foot", "L Toe0", "R Thigh", "R Calf", "R Foot", "R Toe0",
+    "L UpperArm", "L Forearm", "L Hand", "L Finger2", "R UpperArm", "R Forearm", "R Hand", "R Finger2", "LEyeBlinkTop", "REyeBlinkTop"]) b[n] = BONE(model, n);
+  const f = b["L Toe0"].getWorldPosition(new THREE.Vector3()).sub(b["L Foot"].getWorldPosition(new THREE.Vector3()));
+  fix.rotation.y = -Math.atan2(f.x, f.z); root.updateMatrixWorld(true);
+  bx = new THREE.Box3().setFromObject(model); fix.position.y = -bx.min.y; root.updateMatrixWorld(true);
+  const side = n => Math.sign(root.worldToLocal(b[n].getWorldPosition(new THREE.Vector3())).x) || 1;
+  const P = { root, fix, model, b, baseY: fix.position.y, sL: side("L Thigh"), rootQ: new THREE.Quaternion(), bind: new Map(), blink: 2 + Math.random() * 3 };
+  for (const o of Object.values(b)) if (o) P.bind.set(o, o.quaternion.clone());
+  const hp = root.worldToLocal(b.Head.getWorldPosition(new THREE.Vector3()));
+  const top = new THREE.Box3().setFromObject(model).max.y - root.position.y;
+  const wear = gear.hat ? hardHat(gear.hat) : gear.cap ? workCap(gear.cap) : null;
+  if (wear) { wear.position.set(0, hp.y + (top - hp.y) * 0.5, hp.z - 0.006); root.add(wear); root.updateMatrixWorld(true); b.Head.attach(wear); }
+  if (gear.vest) {
+    const at = n => root.worldToLocal(b[n].getWorldPosition(new THREE.Vector3()));
+    const sh = Math.abs(at("L UpperArm").x - at("R UpperArm").x) / 2, yTop = at("Neck").y - 0.03, yBot = at("Pelvis").y + 0.06, sp = at("Spine2");
+    const vest = hiVis(gear.vest, sh * 1.06, sh * 0.8 + 0.022, yTop - yBot); vest.position.set(sp.x, (yTop + yBot) / 2, sp.z + 0.005);
+    root.add(vest); root.updateMatrixWorld(true); b.Spine2.attach(vest);
+  }
+  if (gear.glasses) {
+    const eyes = ["LEye", "REye"].map(n => BONE(model, n)).filter(Boolean).map(o => root.worldToLocal(o.getWorldPosition(new THREE.Vector3())));
+    if (eyes.length === 2) { const gl = safetyGlasses(eyes[0], eyes[1]); root.add(gl); root.updateMatrixWorld(true); b.Head.attach(gl); }
+  }
+  return P;
+}
+function realPose(P, kind, t, high, k = 1) {
+  const b = P.b, sL = P.sL;
+  for (const [o, q] of P.bind) o.quaternion.copy(q);
+  P.fix.position.y = P.baseY + (kind === "walk" ? Math.abs(Math.sin(t * 6)) * 0.02 : 0);
+  P.root.updateMatrixWorld(true); P.root.getWorldQuaternion(P.rootQ);
+  const D = (x, y, z) => _dir.set(x, y, z), breathe = Math.sin(t * 1.7) * 0.012;
+  const legsStand = () => { for (const [s, n] of [[sL, "L"], [-sL, "R"]]) {
+    aimBone(P, b[n + " Thigh"], b[n + " Calf"], D(s * 0.05, -1, 0.02)); aimBone(P, b[n + " Calf"], b[n + " Foot"], D(0, -1, 0)); aimBone(P, b[n + " Foot"], b[n + " Toe0"], D(0, -0.2, 1)); } };
+  if (kind === "walk") {
+    for (const [s, n, ph] of [[sL, "L", 0], [-sL, "R", Math.PI]]) {
+      const a = Math.sin(t * 6 + ph), knee = Math.max(0, -Math.sin(t * 6 + ph - 0.6)) * 0.7;
+      aimBone(P, b[n + " Thigh"], b[n + " Calf"], D(s * 0.03, -1, a * 0.45));
+      aimBone(P, b[n + " Calf"], b[n + " Foot"], D(0, -1, a * 0.45 - knee));
+      aimBone(P, b[n + " Foot"], b[n + " Toe0"], D(0, -0.2, 1));
+      aimBone(P, b[n + " UpperArm"], b[n + " Forearm"], D(s * 0.1, -1, -a * 0.35));
+      aimBone(P, b[n + " Forearm"], b[n + " Hand"], D(0, -1, 0.25));
+    }
+    turnBone(P, b.Spine, RIGHT, 0.03);
+  } else if (kind === "work") {
+    legsStand();
+    turnBone(P, b.Spine, RIGHT, (high ? 0.05 : 0.2) + breathe);
+    for (const [s, n] of [[sL, "L"], [-sL, "R"]]) {
+      const ty = Math.sin(t * 5 + (s > 0 ? 0 : 2.1)) * 0.07 * k;
+      aimBone(P, b[n + " UpperArm"], b[n + " Forearm"], high ? D(s * 0.22, -0.45, 0.85) : D(s * 0.16, -0.8, 0.55));
+      aimBone(P, b[n + " Forearm"], b[n + " Hand"], high ? D(-s * 0.3, 0.05 + ty, 1) : D(-s * 0.25, -0.3 + ty, 1));
+      aimBone(P, b[n + " Hand"], b[n + " Finger2"], D(-s * 0.05, -0.4, 1));
+    }
+    turnBone(P, b.Head, RIGHT, high ? 0.05 : 0.32);
+    turnBone(P, b.Head, UP, Math.sin(t * 0.9) * 0.08 * k);
+  } else {
+    legsStand();
+    for (const [s, n] of [[sL, "L"], [-sL, "R"]]) {
+      aimBone(P, b[n + " UpperArm"], b[n + " Forearm"], D(s * 0.12, -1, 0.15));
+      aimBone(P, b[n + " Forearm"], b[n + " Hand"], D(-s * 0.25, -0.5, 1));
+    }
+    turnBone(P, b.Spine, RIGHT, breathe);
+    turnBone(P, b.Head, UP, Math.sin(t * 0.6) * 0.2);
+  }
+  P.blink -= 1 / 60;
+  if (P.blink < 0) { if (P.blink < -0.12) P.blink = 2.5 + Math.random() * 3.5; else for (const n of ["LEyeBlinkTop", "REyeBlinkTop"]) if (b[n]) turnBone(P, b[n], RIGHT, 0.35); }
+}
+async function loadCrew() {
+  const manager = new THREE.LoadingManager();
+  manager.addHandler(/\.tga$/i, { setPath() { return this; }, load() { return new THREE.Texture(); } });
+  const fbx = new FBXLoader(manager), tl = new THREE.TextureLoader();
+  const tex = (u, srgb) => tl.loadAsync(u).then(t => { if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; });
+  const people = await Promise.all(Object.entries(REAL).map(async ([id, d]) => {
+    const base = `assets/crew/${d}/`, T = {}, loads = [];
+    for (const [part, f] of Object.entries(CREWSET[d].parts)) {
+      T[part] = {};
+      if (f.color) loads.push(tex(base + f.color, true).then(t => { T[part].map = t; }));
+      if (f.normal) loads.push(tex(base + f.normal).then(t => { T[part].normalMap = t; }));
+    }
+    const [model] = await Promise.all([fbx.loadAsync(base + "model.fbx"), ...loads]);
+    const names = new Set();
+    model.traverse(o => {
+      if (!o.isMesh) return;
+      o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false;
+      const swap = m => {
+        const n = (m.name || "").toLowerCase(); names.add(n);
+        const part = ["opacity", "helmet", "tools", "head", "body"].find(k => n.includes(k) && T[k]) || "body";
+        if (part === "opacity") return new THREE.MeshStandardMaterial({ map: T.opacity.map, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.8 });
+        return new THREE.MeshStandardMaterial({ ...T[part], roughness: part === "head" ? 0.55 : part === "helmet" ? 0.4 : 0.85, normalScale: new THREE.Vector2(0.8, 0.8) });
+      };
+      o.material = Array.isArray(o.material) ? o.material.map(swap) : swap(o.material);
+    });
+    model.userData.mats = [...names];
+    return [id, model];
+  }));
+  // everyone joins at once, fully textured
+  for (const [id, model] of people) { const R = realPerson(model, GEAR[id] || {}); W[id].root.add(R.root); W[id].R = R; }
+}
+for (const k in W) W[k].pelvis.visible = false;          // the drawn figures show only if the real crew cannot load
+const crewReady = loadCrew().then(() => true, e => { console.warn("crew models not loaded, using drawn figures", e); for (const k in W) W[k].pelvis.visible = true; return false; });
+const SPOT = {
+  mount: [SX[0] - 0.1, -1.75, 0], wire: [SX[1] + 0.78, -1.05, -1.0], bus1: [SX[2] + 0.8, -1.75, 0],
+  bus2: [SX[2] + 0.35, -1.75, 0], bus3: [SX[2] + 1.25, -1.75, 0], box: [SX[3] + 0.9, -1.2, -0.55], qc: [SX[4] - 0.62, -1.25, 0.65], pack: [SX[5] + 0.95, -1.25, -0.6]
+};
+const DOOR = [SX[2] + 2.5, 1.9];             // the aisle the busbar crew uses
+function walkPath(pts, p) {
+  const L = []; let tot = 0;
+  for (let i = 1; i < pts.length; i++) { const l = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); L.push(l); tot += l; }
+  let d = p * tot;
+  for (let i = 0; i < L.length; i++) {
+    if (d <= L[i] || i === L.length - 1) { const f = L[i] ? Math.min(1, d / L[i]) : 0, a = pts[i], b = pts[i + 1]; return [lerp(a[0], b[0], f), lerp(a[1], b[1], f), Math.atan2(b[0] - a[0], b[1] - a[1])]; }
+    d -= L[i];
+  }
+}
+
+// ---------------------------------------------------------------- the story (u = 0..7; arriving at section k plays u from k-1 to k like a clip)
+const P = {
+  start: V(SX[0] - 4.2, 0.918, -0.78), s1: V(SX[0] - 0.1, 0.918, -0.78), s2: V(SX[1], 1.17, -0.775), s3: V(SX[2] + 0.8, 0.918, -0.78), s4: V(SX[3], 0.66, 0.15)
+};
+const CAB4 = V(SX[3], 0, -0.95), CAB5 = V(SX[4] + 0.5, PALH, -0.75), CAB6 = V(SX[5], PALH, -0.75);
+const PAL5 = V(SX[4] + 0.5, 0, -0.75), PAL6 = V(SX[5], 0, -0.75);
+const IN = V(0, 0.13 + PH / 2, -CD / 2 + CT + 0.019);   // plate inside the cabinet, cabinet-local
+
+function travel(a, b, p, lift) { const e = ease(p), v = a.clone().lerp(b, e); v.y += lift * Math.sin(Math.PI * e); return v; }
+function story(u, t) {
+  const gv = { d: seg(u, 0.3, 0.75), t: seg(u, 0.75, 1.15), w: seg(u, 1.55, 2.2), b: seg(u, 3.0, 3.45) };
+  hero.set(gv);
+  let pos, tilt = 0, inCab = false;
+  if (u < 1.15) pos = P.s1.clone();
+  else if (u < 1.55) { const p = seg(u, 1.15, 1.55); pos = travel(P.s1, P.s2, p, 0.3); tilt = ease(p); }
+  else if (u < 2.2) { pos = P.s2.clone(); tilt = 1; }
+  else if (u < 2.6) { const p = seg(u, 2.2, 2.6); pos = travel(P.s2, P.s3, p, 0.3); tilt = 1 - ease(p); }
+  else if (u < 3.5) pos = P.s3.clone();
+  else if (u < 3.9) { const p = seg(u, 3.5, 3.9); pos = travel(P.s3, P.s4, p, 0.25); tilt = ease(p); }
+  else { tilt = 1; inCab = true; }
+
+  let cp = CAB4.clone(), door = 1.75;
+  if (u >= 4.2) door = 1.75 * (1 - ease(seg(u, 4.2, 4.6)));
+  if (u >= 4.6 && u < 5.0) cp = travel(CAB4, CAB5, seg(u, 4.6, 5.0), 0.25);
+  else if (u >= 5.0 && u < 5.6) cp = CAB5.clone();
+  else if (u >= 5.6) cp = travel(CAB5, CAB6, seg(u, 5.6, 6.0), 0.03);
+  cab.g.position.copy(cp); cab.pivot.rotation.y = -door;
+  const palX = u < 5.6 ? PAL5.x : lerp(PAL5.x, PAL6.x, ease(seg(u, 5.6, 6.0)));
+  pallet.position.set(palX, 0, PAL5.z);
+  const qcOn = u >= 5.35;
+  cab.lampMat.color.set(qcOn ? 0x2fb36a : 0x8a8f8c); cab.lampMat.emissive.set(qcOn ? 0x2fb36a : 0x000000); cab.lampMat.emissiveIntensity = qcOn ? 1.8 : 0;
+  cab.sticker.visible = u >= 5.42;
+  leads.forEach(l => { l.visible = u > 4.98 && u < 5.62; });
+  const wr = seg(u, 6.0, 6.2), bg = ease(seg(u, 6.2, 6.7));
+  film.visible = wr > 0; film.scale.set(1, Math.max(0.01, 0.18 + 0.3 * wr), 1); film.position.set(palX, film.scale.y / 2 + 0.005, PAL5.z);
+  const top = cp.y + CH + 0.05, bot = lerp(top - 0.02, PALH + 0.005, bg);
+  bag.visible = bg > 0; bag.scale.y = Math.max(0.01, top - bot); bag.position.set(cp.x, (top + bot) / 2, cp.z);
+
+  if (inCab) {
+    const inside = cp.clone().add(IN);
+    pos = u < 4.2 ? P.s4.clone().lerp(inside, ease(seg(u, 3.9, 4.2))) : inside;
+  }
+  hero.g.position.copy(pos); hero.g.rotation.x = -Math.PI / 2 * (1 - tilt);
+
+  next.g.visible = u > 1.3;
+  next.g.position.copy(travel(P.start, P.s1, seg(u, 1.3, 1.65), 0.04)); next.g.rotation.x = -Math.PI / 2;
+  next.set({ d: seg(u, 1.7, 2.4), t: seg(u, 2.4, 3.0), w: 0, b: 0 });
+
+  const pr = seg(u, 2.7, 3.05);
+  ram.position.y = 1.6 - (pr > 0 && pr < 1 ? Math.abs(Math.sin(pr * Math.PI * 3)) * 0.2 : 0);
+
+  const gl = seg(u, 4.75, 5.0) * (1 - seg(u, 5.55, 5.8));
+  M.glow.opacity = gl * (0.4 + 0.12 * Math.sin(t * 3));
+  glowEdge.material.opacity = gl * 0.9;
+
+  const busy = (a, b) => u > a && u < b;
+  const k = reduce ? 0 : 1;
+  const place = (P1, s) => { P1.root.position.set(s[0], 0, s[1]); P1.root.rotation.y = s[2]; };
+  place(W.mount, SPOT.mount); busy(0.2, 1.2) || busy(1.65, 3.0) ? poseWork(W.mount, t, false, k) : poseStand(W.mount, t * k);
+  place(W.wire, SPOT.wire); busy(1.5, 2.25) ? poseWork(W.wire, t, true, k) : poseStand(W.wire, t * k);
+  place(W.box, SPOT.box); busy(3.85, 4.65) ? poseWork(W.box, t, true, k) : poseStand(W.box, t * k);
+  place(W.qc, SPOT.qc); busy(4.95, 5.6) ? poseWork(W.qc, t, false, k) : poseStand(W.qc, t * k);
+  place(W.pack, SPOT.pack); busy(5.95, 6.75) ? poseWork(W.pack, t, true, k) : poseStand(W.pack, t * k);
+  const s1 = SPOT.bus1, s2 = SPOT.bus2, s3 = SPOT.bus3;
+  const out = seg(u, 2.4, 2.7);
+  W.bus1.root.visible = out < 1;
+  if (out <= 0) { place(W.bus1, s1); poseWork(W.bus1, t, false, k); }
+  else { const w = walkPath([[s1[0], s1[1]], [DOOR[0], s1[1]], [DOOR[0], DOOR[1] + 2.5]], out); W.bus1.root.position.set(w[0], 0, w[1]); W.bus1.root.rotation.y = w[2]; poseWalk(W.bus1, t); }
+  for (const [P1, s, a, b] of [[W.bus2, s2, 2.62, 2.9], [W.bus3, s3, 2.7, 2.97]]) {
+    const p = seg(u, a, b);
+    P1.root.visible = p > 0;
+    if (p < 1) { const w = walkPath([[DOOR[0], DOOR[1] + 2.5], [DOOR[0], s[1]], [s[0], s[1]]], p); P1.root.position.set(w[0], 0, w[1]); P1.root.rotation.y = w[2]; poseWalk(P1, t); }
+    else { place(P1, s); busy(3.0, 3.55) ? poseWork(P1, t, false, k) : poseStand(P1, t * k); }
+  }
+  return pos;
+}
+
+// ---------------------------------------------------------------- camera direction
+// per section: camera offset from the subject (plus a look shift), or a fixed position for the long shots
+const SHOTS = [
+  { off: V(-3.4, 2.0, 4.6), fov: 34 },
+  { off: V(0.6, 1.9, 3.6), shift: V(0, 0.32, -0.1), fov: 32 },
+  { off: V(-2.6, 1.4, 4.0), fov: 32 },
+  { off: V(-1.2, 2.6, 6.2), shift: V(2.3, 0, 0), fov: 32 },
+  { off: V(-1.9, 1.5, 4.6), shift: V(0.35, 0.3, 0), fov: 32 },
+  { pos: V(21.5, 4.8, 7.0), look: V(10, 0.5, -1.0), fov: 34 },
+  { off: V(-2.0, 1.6, 4.0), shift: V(0.3, 0, 0), fov: 32 },
+  { pos: V(19.6, 2.9, 5.2), look: V(23.4, 0.9, -0.9), fov: 34 }
+];
+let zoom = 1;                                   // narrow screens pull the camera back
+function shot(s, subject) {
+  if (s.pos) return { pos: s.look.clone().add(s.pos.clone().sub(s.look).multiplyScalar(zoom)), look: s.look };
+  const look = subject.clone().add(s.shift || V(0, 0, 0));
+  return { pos: look.clone().add(s.off.clone().multiplyScalar(zoom)), look };
+}
+function shotAt(f, subject) {
+  const i = Math.min(SHOTS.length - 2, Math.floor(f)), e = ease(clamp(f - i));
+  const a = shot(SHOTS[i], subject), b = shot(SHOTS[i + 1], subject);
+  return { pos: a.pos.clone().lerp(b.pos, e), look: a.look.clone().lerp(b.look, e), fov: lerp(SHOTS[i].fov, SHOTS[i + 1].fov, e), wide: (SHOTS[i].pos ? 1 - e : 0) + (SHOTS[i + 1].pos ? e : 0) };
+}
+
+// ---------------------------------------------------------------- lights
+scene.add(new THREE.HemisphereLight(0xffffff, 0xcfc4b2, 0.42));
+const sun = new THREE.DirectionalLight(0xfff1de, 2.9);
+sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -8, right: 8, top: 8, bottom: -8, near: 0.5, far: 40 });
+sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
+scene.add(sun, sun.target);
+const fill = new THREE.DirectionalLight(0xe8eef5, 0.5); fill.position.set(10, 6, 12); scene.add(fill);
+
+// ---------------------------------------------------------------- scroll, size, loop
+const sections = [...document.querySelectorAll("main > section")];
+let gliding = false, glideEnd = 0, prevWheel = 0;
+let fTarget = 0, f = 0, t = 0, running = !reduce, last = performance.now();
+const camPos = V(0, 0, 0), camLook = V(0, 0, 0); let camReady = false;
+function readScroll() {
+  const c = scrollY + innerHeight / 2;
+  const centers = sections.map(s => s.offsetTop + s.offsetHeight / 2);
+  if (c <= centers[0]) return 0;
+  for (let i = 0; i < centers.length - 1; i++) if (c < centers[i + 1]) return i + (c - centers[i]) / (centers[i + 1] - centers[i]);
+  return centers.length - 1;
+}
+function resize() {
+  const w = innerWidth, h = innerHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  zoom = camera.aspect < 0.8 ? 1.85 : camera.aspect < 1.25 ? 1.35 : 1;
+  if (w > 820) camera.setViewOffset(w, h, -w * 0.17, 0, w, h);
+  else camera.setViewOffset(w, h, 0, h * 0.2, w, h);
+  camera.updateProjectionMatrix();
+}
+addEventListener("resize", resize);
+// the story runs on its own clock: reaching a section plays that section's clip once, then the crew keeps working
+const CLIP = 6.5;                                 // seconds for one section's events
+let sec = 0, uStory = 0, uTarget = 0;
+function setSection(i) {
+  if (i === sec) return;
+  uStory = i > sec ? Math.max(uStory, i - 1) : Math.max(0, i - 1);
+  sec = i; uTarget = i;
+}
+addEventListener("scroll", () => { fTarget = readScroll(); if (!gliding) setSection(Math.round(fTarget)); }, { passive: true });
+resize(); fTarget = f = readScroll(); sec = uTarget = uStory = Math.round(f);
+
+const btn = document.getElementById("pause");
+function setRun(v) {
+  running = v; btn.setAttribute("aria-label", v ? "Pause the factory animation" : "Play the factory animation");
+  document.getElementById("i-pause").style.display = v ? "" : "none"; document.getElementById("i-play").style.display = v ? "none" : "";
+}
+btn.addEventListener("click", () => setRun(!running));
+setRun(running);
+const q = new URLSearchParams(location.search);
+const still = q.has("u") ? parseFloat(q.get("u")) : null;
+if (still !== null) sections.forEach((s, i) => { if (i !== Math.round(still)) s.style.display = "none"; });   // screenshot aid: only that section's text
+
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (running) t += dt;
+  if (still !== null) { fTarget = still; uStory = still; }
+  else if (reduce) uStory = uTarget;
+  else if (running) uStory = Math.min(uTarget, uStory + dt / CLIP);
+  f = (reduce || still !== null) ? fTarget : f + (fTarget - f) * (1 - Math.exp(-dt * 5));
+  const subject = story(uStory, t);
+  const s = shotAt(f, subject);
+  const look = s.look, pos = s.pos;
+  if (!camReady || still !== null) { camPos.copy(pos); camLook.copy(look); camReady = true; }
+  else { const a = 1 - Math.exp(-dt * 4); camPos.lerp(pos, a); camLook.lerp(look, a); }
+  camera.position.copy(camPos); camera.lookAt(camLook);
+  if (Math.abs(camera.fov - s.fov) > 0.01) { camera.fov = s.fov; camera.updateProjectionMatrix(); }
+  sun.position.copy(camLook).add(V(-4, 9, 6)); sun.target.position.copy(camLook);
+  const sc = 6 + s.wide * 9;
+  if (sun.shadow.camera.right !== sc) { Object.assign(sun.shadow.camera, { left: -sc, right: sc, top: sc, bottom: -sc }); sun.shadow.camera.updateProjectionMatrix(); }
+  renderer.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+// the scene appears once the crew is fully textured (or after 9 s, with whatever has loaded)
+let shown = false;
+const reveal = () => { if (shown) return; shown = true; try { renderer.compile(scene, camera); } catch (e) {} canvas.classList.add("on"); };
+crewReady.then(reveal); setTimeout(reveal, 9000);
+
+// one gesture, one section: the page glides to the next section and the camera flies with it
+const nearest = () => { let k = 0, best = 1e9; sections.forEach((s, i) => { const d = Math.abs(s.offsetTop - scrollY); if (d < best) { best = d; k = i; } }); return k; };
+function glideTo(i) {
+  i = Math.max(0, Math.min(sections.length - 1, i));
+  const from = scrollY, to = sections[i].offsetTop, dur = reduce ? 0 : 1100, t0 = performance.now();
+  if (Math.abs(to - from) < 2) return;
+  setSection(i); gliding = true;
+  const step = now => {
+    const p = dur ? Math.min(1, (now - t0) / dur) : 1, e = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+    scrollTo(0, from + (to - from) * e);
+    if (p < 1) requestAnimationFrame(step);
+    else { gliding = false; glideEnd = performance.now(); if (Math.abs(scrollY - to) > 2) scrollTo(0, to); }
+  };
+  requestAnimationFrame(step);
+}
+function stepFrom(dir, e) {
+  const i = nearest(), s = sections[i];
+  if (dir > 0 && scrollY + innerHeight < s.offsetTop + s.offsetHeight - 4) return;   // a section taller than the screen scrolls to its end first
+  if (dir < 0 && scrollY > s.offsetTop + 4) return;
+  e.preventDefault(); glideTo(i + dir);
+}
+if (still === null) {
+  addEventListener("wheel", e => {
+    if (e.ctrlKey || Math.abs(e.deltaY) < 1) return;
+    const now = performance.now(), gap = now - prevWheel; prevWheel = now;
+    if (gliding || (now - glideEnd < 900 && gap < 140)) { e.preventDefault(); return; }   // the tail of the same swipe
+    stepFrom(Math.sign(e.deltaY), e);
+  }, { passive: false });
+  addEventListener("keydown", e => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.key === "Home" || e.key === "End") { e.preventDefault(); glideTo(e.key === "Home" ? 0 : sections.length - 1); return; }
+    const dir = { ArrowDown: 1, PageDown: 1, " ": e.shiftKey ? -1 : 1, ArrowUp: -1, PageUp: -1 }[e.key];
+    if (!dir) return;
+    if (gliding) { e.preventDefault(); return; }
+    stepFrom(dir, e);
+  });
+}
+</script>
+</body>
+</html>
