@@ -123,6 +123,11 @@
   .pc.st li b.ok { color: #3fcf87; border-color: #2f7a54; background: #1f3a2c; }
   .pc.st li b.go { color: #5ea2ff; border-color: #2f5a94; background: #1f2d44; }
   .pc.st li em { font-style: normal; font-size: 12px; font-weight: 700; color: #ff6b6b; border: 1px solid #8a3434; background: #3a2226; padding: 2px 8px; }
+  .pc .dash { padding: 8px 14px 6px; border-top: 1px solid #3a4047; }
+  .pc .dash .lg { display: flex; gap: 14px; font-size: 12px; color: #9ca7b3; }
+  .pc .dash .lg span::before { content: ""; display: inline-block; width: 12px; height: 2px; margin-right: 6px; vertical-align: middle; background: #4f8fe6; }
+  .pc .dash .lg .a::before { background: #2fa86c; }
+  .pc .dash svg { display: block; width: 100%; height: 52px; margin-top: 4px; }
   .pc .log { padding: 8px 14px; border-top: 1px solid #3a4047; color: #9ca7b3; font-size: 13px; }
   @media (max-width: 820px) {
     .wrap { padding: 0 22px; }
@@ -133,6 +138,7 @@
     .act .btn { width: 100%; justify-content: center; }
     .pause { right: 14px; top: 14px; bottom: auto; }
     .pc { margin-top: 20px; font-size: 13px; }
+    .pc .dash + .log { display: none; }
     .txt { position: relative; z-index: 0; }
     .txt::before { content: ""; position: absolute; z-index: -1; inset: -56px -22px -9vh; background: linear-gradient(rgba(30,34,39,0), rgba(30,34,39,.95) 56px); }
     .pc th, .pc td { padding: 5px 8px; }
@@ -258,7 +264,7 @@
   <section class="ch">
     <div class="wrap"><div class="txt">
       <h2>One live plan for the whole team</h2>
-      <p>The planner now runs online. Production, project managers and admin sign in by role, and every change shows on each open screen within seconds. Each order moves through its statuses and production stages in order, with material shortages flagged.</p>
+      <p>The planner now runs online with a dashboard. Project managers plan each month's projects, production updates statuses, stages and the panels made, and each sign-in sees only what its role allows. The dashboard compares expected and actual panels every month.</p>
       <div class="pc st" aria-label="Example order card">
         <div class="hd"><b>Order &middot; 12 panels</b><span>Project manager view</span></div>
         <div class="flow"><i class="p on">Pending file</i><i class="r on now">In production</i><i class="w">Waiting for delivery</i><i class="d">Delivered</i></div>
@@ -270,6 +276,14 @@
           <li><span>Quality control</span><b>Not started</b></li>
           <li><span>Packing</span><b>Not started</b></li>
         </ul>
+        <div class="dash" role="img" aria-label="Example dashboard line: expected and actual panels per month">
+          <div class="lg"><span class="e">Expected panels</span><span class="a">Actual panels</span></div>
+          <svg viewBox="0 0 300 64" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M0 16H300M0 32H300M0 48H300" stroke="#3a4047" stroke-width="1" fill="none" vector-effect="non-scaling-stroke"/>
+            <polyline points="10,40 66,30 122,34 178,22 234,26 290,14" stroke="#4f8fe6" stroke-width="2" fill="none" vector-effect="non-scaling-stroke"/>
+            <polyline points="10,44 66,34 122,32 178,28 234,24" stroke="#2fa86c" stroke-width="2" fill="none" vector-effect="non-scaling-stroke"/>
+          </svg>
+        </div>
         <div class="log">Every change is logged: who, what and when.</div>
       </div>
     </div></div>
